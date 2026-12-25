@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily CVE & Signature Bundle Update Timer (OBWG Attack Analyzer)
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

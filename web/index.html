@@ -1,0 +1,1971 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attack Analyzer — Liquid Stealth SOC v2</title>
+  <style>
+    :root {
+      --bg: #080d17;
+      --bg-2: #0c1424;
+      --glass: rgba(15, 23, 42, 0.74);
+      --glass-strong: rgba(14, 22, 39, 0.92);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hi: rgba(56, 189, 248, 0.40);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --teal: #00d4aa;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --rose: #fb7185;
+      --violet: #a78bfa;
+      --radius: 16px;
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Roboto, sans-serif;
+      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100%;
+      background:
+        radial-gradient(900px 520px at 8% -12%, rgba(0, 212, 170, 0.11), transparent 60%),
+        radial-gradient(850px 500px at 95% -5%, rgba(56, 189, 248, 0.11), transparent 60%),
+        radial-gradient(700px 500px at 50% 108%, rgba(251, 113, 133, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    .cyber-grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.032) 1px, transparent 1px);
+      background-size: 56px 56px;
+    }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .dim { color: var(--dim); }
+    .hidden { display: none !important; }
+
+    .btn {
+      appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      border: 1px solid var(--border); background: rgba(30, 41, 59, 0.72);
+      color: var(--text); padding: 8px 13px; border-radius: 10px; cursor: pointer;
+      font-family: inherit; font-size: 13px; font-weight: 600; transition: all .15s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--border-hi); background: rgba(30, 41, 59, 0.96); transform: translateY(-1px); }
+    .btn.primary {
+      background: linear-gradient(135deg, rgba(0, 212, 170, 0.24), rgba(56, 189, 248, 0.22));
+      border-color: rgba(0, 212, 170, 0.50); color: #ecfffb;
+    }
+    .btn.danger { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.42); color: #fecdd3; }
+    .btn.amber { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.42); color: #fde68a; }
+    .btn.ghost { background: transparent; border-color: transparent; }
+    .btn.sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .btn.xs { padding: 3px 8px; font-size: 11px; border-radius: 7px; }
+
+    .input, select, textarea {
+      background: rgba(8, 13, 23, 0.86); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; font-family: inherit; font-size: 13px; outline: none;
+    }
+    .input:focus, select:focus, textarea:focus { border-color: var(--sky); box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14); }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px;
+      border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: rgba(15, 23, 42, 0.82); border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
+    .dot.teal { background: var(--teal); box-shadow: 0 0 10px var(--teal); }
+    .dot.sky { background: var(--sky); box-shadow: 0 0 10px var(--sky); }
+    .dot.rose { background: var(--rose); box-shadow: 0 0 10px var(--rose); }
+    .dot.amber { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px;
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
+    }
+    .b-crit { background: rgba(251, 113, 133, 0.18); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.38); }
+    .b-high { background: rgba(245, 158, 11, 0.18); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.38); }
+    .b-med  { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.38); }
+    .b-low  { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.30); }
+    .b-teal { background: rgba(0, 212, 170, 0.14); color: #5eead4; border: 1px solid rgba(0, 212, 170, 0.38); }
+    .b-viol { background: rgba(167, 139, 250, 0.16); color: #ddd6fe; border: 1px solid rgba(167, 139, 250, 0.38); }
+    .b-kev  { background: linear-gradient(135deg, rgba(251,113,133,.28), rgba(245,158,11,.24)); color: #ffe4e6; border: 1px solid rgba(251,113,133,.55); }
+
+    /* Auth Screen */
+    #authView { position: relative; z-index: 2; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+    .auth-shell { width: 100%; max-width: 920px; display: grid; grid-template-columns: 1.05fr 1fr; gap: 22px; }
+    @media (max-width: 820px) { .auth-shell { grid-template-columns: 1fr; } }
+    .auth-hero, .auth-card {
+      background: var(--glass-strong); border: 1px solid var(--border);
+      border-radius: 22px; padding: 30px; backdrop-filter: blur(22px); box-shadow: var(--shadow);
+    }
+    .shield-logo {
+      width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; font-size: 24px;
+      background: linear-gradient(135deg, rgba(0, 212, 170, 0.24), rgba(56, 189, 248, 0.18));
+      border: 1px solid rgba(0, 212, 170, 0.45); margin-bottom: 16px;
+    }
+    .auth-metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 18px; }
+    .auth-metric { background: rgba(8, 13, 23, 0.65); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+    .auth-metric .m-val { font-size: 18px; font-weight: 800; color: var(--teal); font-family: var(--mono); }
+    .auth-metric .m-lbl { font-size: 11px; color: var(--muted); }
+    .form-group { margin-bottom: 13px; }
+    .form-group label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .form-group .input, .form-group select { width: 100%; }
+
+    /* Main Shell */
+    #appView { position: relative; z-index: 2; min-height: 100vh; }
+    .sidebar {
+      width: 248px; background: rgba(9, 15, 27, 0.96); border-right: 1px solid var(--border);
+      backdrop-filter: blur(20px); display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; bottom: 0; overflow-y: auto; padding: 18px 14px; z-index: 20;
+    }
+    .main { margin-left: 248px; min-height: 100vh; min-width: 0; display: flex; flex-direction: column; }
+    @media (max-width: 960px) {
+      .sidebar { position: relative; width: 100%; height: auto; bottom: auto; border-right: 0; border-bottom: 1px solid var(--border); }
+      .main { margin-left: 0; }
+      .nav-list { flex-direction: row; overflow-x: auto; }
+      .sidebar-foot { display: none; }
+    }
+    .sb-brand { display: flex; align-items: center; gap: 11px; padding: 4px 6px 16px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+    .sb-icon {
+      width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; font-size: 18px;
+      background: linear-gradient(135deg, rgba(0, 212, 170, 0.25), rgba(56, 189, 248, 0.18)); border: 1px solid rgba(0, 212, 170, 0.42);
+    }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 11px; border: 1px solid transparent;
+      background: transparent; color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 600; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: rgba(30, 41, 59, 0.55); color: var(--text); }
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(0, 212, 170, 0.16), rgba(56, 189, 248, 0.13));
+      border-color: rgba(0, 212, 170, 0.36); color: #fff;
+    }
+    .nav-item .ni-left { display: flex; align-items: center; gap: 9px; }
+    .nav-count { font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: var(--muted); }
+    .nav-count.crit { background: rgba(251, 113, 133, 0.22); color: #fda4af; }
+    .nav-count.teal { background: rgba(0, 212, 170, 0.16); color: #5eead4; }
+    .sidebar-foot { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 14px 24px; background: rgba(8, 13, 23, 0.86); backdrop-filter: blur(18px); border-bottom: 1px solid var(--border);
+    }
+    .page-title { margin: 0; font-size: 17px; font-weight: 800; }
+    .content { padding: 20px 24px 48px; max-width: 1480px; width: 100%; margin: 0 auto; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+    @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .kpi { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 16px; }
+    .kpi .k-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+    .kpi .k-val { font-size: 26px; font-weight: 800; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi .k-sub { font-size: 11.5px; color: var(--muted); }
+    .kpi.rose .k-val { color: var(--rose); }
+    .kpi.sky .k-val { color: var(--sky); }
+    .kpi.violet .k-val { color: var(--violet); }
+    .kpi.teal .k-val { color: var(--teal); }
+    .kpi.amber .k-val { color: var(--amber); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    .grid-2 > *, .grid-2-eq > * { min-width: 0; }
+    @media (max-width: 1080px) { .grid-2, .grid-2-eq { grid-template-columns: 1fr; } }
+    .card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; backdrop-filter: blur(16px); margin-bottom: 16px; min-width: 0; overflow: hidden; }
+    .card.vip { border-color: rgba(251, 113, 133, 0.34); background: linear-gradient(180deg, rgba(251, 113, 133, 0.06), rgba(15, 23, 42, 0.78) 40%); display: flex; flex-direction: column; }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; flex-shrink: 0; }
+    .card-head h2 { margin: 0; font-size: 14.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .cluster-map-wrap { background: rgba(8, 13, 23, 0.65); border: 1px solid var(--border); border-radius: 13px; padding: 10px; }
+    .cluster-map-wrap svg { width: 100%; height: 245px; display: block; }
+    @keyframes dashFlow { to { stroke-dashoffset: -36; } }
+    .flow-line { stroke-dasharray: 6 12; animation: dashFlow 1.2s linear infinite; }
+    .geo-wrap {
+      background: radial-gradient(620px 300px at 52% 45%, rgba(56, 189, 248, 0.08), rgba(6, 10, 19, 0.94));
+      border: 1px solid var(--border); border-radius: 14px; padding: 10px; position: relative; overflow: hidden;
+    }
+    .geo-wrap svg { width: 100%; height: 320px; display: block; }
+    .geo-arc { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 6 10; animation: dashFlow 1.1s linear infinite; opacity: 0.85; }
+    .geo-legend {
+      display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 11.5px; color: var(--muted); align-items: center;
+    }
+
+    .inc-list { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; max-height: 268px; overflow-y: auto; padding-right: 4px; }
+    .inc-list::-webkit-scrollbar { width: 6px; }
+    .inc-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    .inc-item { flex-shrink: 0; padding: 10px 12px; border-radius: 12px; cursor: pointer; background: rgba(8, 13, 23, 0.76); border: 1px solid rgba(251, 113, 133, 0.22); min-width: 0; transition: border-color .15s ease, background .15s ease; }
+    .inc-item:hover { border-color: rgba(251, 113, 133, 0.58); background: rgba(15, 23, 42, 0.88); }
+    .inc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 5px; }
+    .inc-badges { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; min-width: 0; }
+    .inc-time { flex-shrink: 0; white-space: nowrap; font-size: 11px; line-height: 1.5; }
+    .inc-cat { font-weight: 700; font-size: 12.5px; line-height: 1.3; margin-bottom: 2px; }
+    .inc-target { font-size: 11px; overflow-wrap: anywhere; word-break: break-word; line-height: 1.35; }
+
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .cat-card { padding: 10px 12px; border-radius: 11px; background: rgba(8, 13, 23, 0.74); border: 1px solid var(--border); cursor: pointer; }
+    .cat-card:hover { border-color: var(--border-hi); }
+    .bar-bg { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); margin-top: 7px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin-bottom: 12px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.10); vertical-align: middle; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; white-space: nowrap; }
+    tbody tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .ban-table, .sig-table { table-layout: fixed; min-width: 720px; }
+    .cell-wrap { overflow-wrap: anywhere; word-break: break-word; }
+    .cell-nowrap { white-space: nowrap; }
+    .row-actions { display: flex; gap: 6px; justify-content: flex-end; align-items: center; white-space: nowrap; }
+
+    .term-shell { background: rgba(6, 10, 19, 0.95); border: 1px solid rgba(0, 212, 170, 0.30); border-radius: 16px; overflow: hidden; }
+    .term-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 15px; background: rgba(15, 23, 42, 0.90); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .term-head {
+      display: grid; grid-template-columns: 62px 76px 96px 132px 100px minmax(0, 1fr); gap: 8px;
+      padding: 7px 21px; background: rgba(15, 23, 42, 0.55); border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+      font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; font-weight: 700; color: var(--dim);
+    }
+    .term-body { height: 500px; overflow-y: auto; padding: 8px 12px; font-family: var(--mono); font-size: 12px; }
+    .term-line {
+      display: grid; grid-template-columns: 62px 76px 96px 132px 100px minmax(0, 1fr); gap: 8px; align-items: center;
+      padding: 6px 9px; border-radius: 7px; cursor: pointer; border-bottom: 1px solid rgba(148, 163, 184, 0.06);
+    }
+    .term-line > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .term-line:hover { background: rgba(56, 189, 248, 0.09); }
+    .term-line.is-crit { background: rgba(251, 113, 133, 0.07); }
+    .term-line.is-wl { background: rgba(0, 212, 170, 0.07); }
+    .term-line.is-drop { background: rgba(0, 212, 170, 0.04); opacity: 0.86; }
+    @media (max-width: 960px) {
+      .term-head, .term-line { grid-template-columns: 60px 72px 124px minmax(0, 1fr); }
+      .term-col-hide-sm { display: none !important; }
+    }
+
+    .subtabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .subtab { padding: 7px 14px; border-radius: 10px; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.65); color: var(--muted); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+    .subtab.active { color: #fff; border-color: rgba(0, 212, 170, 0.45); background: linear-gradient(135deg, rgba(0, 212, 170, 0.18), rgba(56, 189, 248, 0.15)); }
+
+    .agent-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .agent-card { background: rgba(10, 17, 31, 0.88); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+    .agent-card.revoked { opacity: 0.58; border-color: rgba(251, 113, 133, 0.35); }
+
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(4, 7, 14, 0.62); z-index: 40; opacity: 0; pointer-events: none; transition: opacity .2s; }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed; top: 0; right: 0; bottom: 0; width: 470px; max-width: 96vw;
+      background: rgba(10, 16, 30, 0.98); border-left: 1px solid var(--border-hi); z-index: 41;
+      transform: translateX(102%); transition: transform .22s ease; display: flex; flex-direction: column;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .drawer-body { padding: 16px 18px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .drawer-foot { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-wrap: wrap; }
+    .code-box { background: rgba(6, 10, 19, 0.95); border: 1px solid var(--border); border-radius: 10px; padding: 11px; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-all; }
+    .toggle { display: inline-flex; align-items: center; gap: 9px; cursor: pointer; font-weight: 600; }
+    .toggle input { accent-color: var(--teal); width: 16px; height: 16px; }
+    .toast {
+      position: fixed; right: 22px; bottom: 22px; z-index: 90; background: rgba(11, 19, 34, 0.96);
+      border: 1px solid rgba(0, 212, 170, 0.50); color: var(--text); padding: 12px 16px; border-radius: 12px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55); display: none; max-width: 420px; font-weight: 600;
+    }
+    .toast.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="cyber-grid"></div>
+
+  <!-- AUTH SCREEN -->
+  <section id="authView">
+    <div class="auth-shell">
+      <div class="auth-hero">
+        <div class="shield-logo">🛡️</div>
+        <span class="pill" style="margin-bottom:14px;"><span class="dot teal"></span><span>PURE RUST v2.0 • LIQUID STEALTH SOC</span></span>
+        <h1 style="margin:0 0 8px;font-size:27px;">Attack Analyzer Command Center</h1>
+        <p class="muted" style="margin:0;">Централизованный кластерный анализатор атак (Pure Rust): SIMD `sigdb` база эксплойтов, синхронизация дельт IP/CIDR-банов по зашифрованному туннелю OBWG и живой поток SSE.</p>
+        <div class="auth-metrics">
+          <div class="auth-metric"><div class="m-val">Pure Rust</div><div class="m-lbl">Zero Python / Zero GC</div></div>
+          <div class="auth-metric"><div class="m-val">~0.33 µs</div><div class="m-lbl">SIMD MPM @ 100k CVEs</div></div>
+          <div class="auth-metric"><div class="m-val">Cluster</div><div class="m-lbl">edge-01 / edge-02 / edge-03</div></div>
+          <div class="auth-metric"><div class="m-val">O(1)</div><div class="m-lbl">IP / CIDR Sets + Whitelist</div></div>
+        </div>
+      </div>
+      <div class="auth-card" style="display:flex;flex-direction:column;justify-content:center;">
+        <h2 style="margin:0 0 6px;">Вход администратора</h2>
+        <div class="muted" style="font-size:12.5px;margin-bottom:18px;">Введите Bearer-токен сервера (`ATTACK_ANALYZER_TOKEN` из `/etc/attack-analyzer.env`)</div>
+        <div id="authErr" class="hidden" style="background:rgba(251,113,133,0.14);border:1px solid rgba(251,113,133,0.45);color:#fecdd3;padding:10px 12px;border-radius:10px;margin-bottom:12px;font-size:12.5px;"></div>
+        <div class="form-group">
+          <label><span>Admin Bearer Token</span><span class="mono dim">constant-time check</span></label>
+          <input id="tokInput" type="password" class="input mono" placeholder="вставьте токен..." />
+        </div>
+        <button class="btn primary" style="width:100%;padding:11px;" id="btnLogin">Войти в Command Center →</button>
+        <div class="dim mono" style="font-size:11px;margin-top:16px;">ssh root@&lt;SERVER_IP&gt; 'grep ATTACK_ANALYZER_TOKEN /etc/attack-analyzer.env'</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APP -->
+  <div id="appView" class="hidden">
+    <aside class="sidebar">
+      <div class="sb-brand">
+        <div class="sb-icon">🛡️</div>
+        <div>
+          <strong style="display:block;font-size:14.5px;">Attack Analyzer</strong>
+          <small class="muted mono" style="font-size:11px;" id="sbMode">mode: server</small>
+        </div>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-screen="overview"><span class="ni-left"><span>◉</span><span>Overview</span></span><span class="nav-count crit" id="navVipCount">0</span></button>
+        <button class="nav-item" data-screen="terminal"><span class="ni-left"><span>▸</span><span>Live Terminal</span></span><span class="nav-count teal" id="navLiveBadge">SSE</span></button>
+        <button class="nav-item" data-screen="ipsets"><span class="ni-left"><span>⊘</span><span>IP / CIDR Sets</span></span><span class="nav-count" id="navBanCount">0</span></button>
+        <button class="nav-item" data-screen="signatures"><span class="ni-left"><span>❖</span><span>Signature DB</span></span><span class="nav-count" id="navSigCount">0</span></button>
+        <button class="nav-item" data-screen="cluster"><span class="ni-left"><span>◈</span><span>Cluster &amp; Agents</span></span><span class="nav-count teal" id="navAgentCount">0/0</span></button>
+        <button class="nav-item" data-screen="learning"><span class="ni-left"><span>🎓</span><span>Learning &amp; Logs</span></span><span class="nav-count" id="navLearnBadge">OFF</span></button>
+        <button class="nav-item" data-screen="deception"><span class="ni-left"><span>⚙</span><span>Deception &amp; Config</span></span></button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="pill" style="justify-content:space-between;"><span style="display:flex;align-items:center;gap:6px;"><span class="dot teal" id="sseDot"></span><span id="sseStatus">SSE Connecting</span></span><span class="mono" style="color:var(--teal);" id="sbVer">v2.0</span></div>
+        <button class="btn xs danger" id="btnLogout">Выйти / Сменить токен</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+          <h1 class="page-title" id="screenTitle">Threat Command Overview</h1>
+          <span class="pill mono" id="topAddr">0.0.0.0:777</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="pill mono" id="topSeq">ban_seq #0</span>
+          <button class="btn sm" id="btnRefresh">↻ Обновить</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="ddosBanner" style="display:none;margin-bottom:14px;padding:10px 14px;border-radius:12px;border:1px solid rgba(248,113,113,0.55);background:rgba(248,113,113,0.14);color:#fecaca;font-size:13px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div class="mono"><strong style="color:#f87171;">⚠ UNDER_ATTACK</strong> — <span id="ddosBannerText">—</span></div>
+          <span class="badge b-crit mono">Anti-Smokescreen</span>
+        </div>
+        <!-- 1. OVERVIEW -->
+        <section class="screen active" id="screen-overview">
+          <div class="kpi-grid">
+            <div class="kpi rose"><div class="k-head"><span>Active Bans</span><span class="badge b-crit">IP/CIDR</span></div><div class="k-val" id="kpiBans">0</div><div class="k-sub" id="kpiBansSub">0 CIDR</div></div>
+            <div class="kpi sky"><div class="k-head"><span>Blocked Drops</span><span class="mono">O(1)</span></div><div class="k-val" id="kpiDrops">0</div><div class="k-sub" id="kpiProbes">0 probes / 0 traps</div></div>
+            <div class="kpi violet"><div class="k-head"><span>VIP Incidents</span><span class="badge b-kev">Protected</span></div><div class="k-val" id="kpiVip">0</div><div class="k-sub">Anti-Smokescreen lane</div></div>
+            <div class="kpi teal"><div class="k-head"><span>Cluster Nodes</span><span class="mono">OBWG</span></div><div class="k-val" id="kpiNodes">0 / 0</div><div class="k-sub" id="kpiBundle">bundle —</div></div>
+            <div class="kpi amber"><div class="k-head"><span>Signature DB</span><span class="mono">SIMD</span></div><div class="k-val" id="kpiSigs">0</div><div class="k-sub" id="kpiSigSub">compile 0 ms</div></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" style="margin-bottom:0;">
+              <div class="card-head">
+                <h2>◈ Живая топология кластера (Agent + Central Server)</h2>
+                <span class="pill mono" id="mapHint">Все ноды</span>
+              </div>
+              <div class="cluster-map-wrap">
+                <svg viewBox="0 0 640 245" id="clusterSvg"></svg>
+              </div>
+            </div>
+            <div class="card vip" style="margin-bottom:0;">
+              <div class="card-head">
+                <h2>🔴 VIP Critical Incidents <span class="badge b-kev">Anti-Eviction</span></h2>
+                <span class="muted" style="font-size:11.5px;">Клик → Inspector</span>
+              </div>
+              <div class="inc-list" id="vipList"></div>
+            </div>
+          </div>
+
+          <!-- WORLD ATTACK MAP -->
+          <div class="card" style="margin-top:16px;">
+            <div class="card-head">
+              <div>
+                <h2 style="margin-bottom:3px;">🌍 Карта узлов и источников атак (<span class="mono" style="color:var(--sky);">OBWG Cluster + Live Geo</span>)</h2>
+                <div class="muted" style="font-size:11.5px;">Защищаемые узлы кластера + дуги от атакующих источников при появлении живых событий</div>
+              </div>
+              <span class="pill mono" id="geoStatusPill">0 активных атак</span>
+            </div>
+            <div class="geo-wrap">
+              <svg viewBox="0 0 1000 500" id="worldMapSvg">
+                <defs>
+                  <filter id="geoGlow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+                  <linearGradient id="landFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#192a46"/><stop offset="100%" stop-color="#101c33"/></linearGradient>
+                </defs>
+                <g id="worldGridLayer"></g>
+                <g id="worldLandLayer" fill="url(#landFill)" stroke="rgba(56,189,248,0.34)" stroke-width="1.05" stroke-linejoin="round"></g>
+                <g id="worldArcsLayer"></g>
+                <g id="worldHubsLayer" filter="url(#geoGlow)"></g>
+                <g id="worldNodesLayer"></g>
+              </svg>
+            </div>
+            <div class="geo-legend">
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot sky"></span>Центральный сервер (<code>HUB</code>)</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot teal"></span>Активные edge-агенты</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;"><span class="dot rose"></span>Критические события / туннельные дуги</span>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <div class="card-head">
+              <h2>🧪 Живой симулятор атак (отправляет в Rust API `POST /api/v1/honeypot/simulate`)</h2>
+              <span class="muted" style="font-size:12px;">Создаёт реальное событие, бан и рассылает дельту всем 5 агентам</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <button class="btn sm danger" data-sim="react2shell_rsc">⚡ React2Shell</button>
+              <button class="btn sm danger" data-sim="log4shell_jndi">🔥 Log4Shell JNDI</button>
+              <button class="btn sm danger" data-sim="php2shell_probe">🧬 PHP2Shell</button>
+              <button class="btn sm danger" data-sim="web_env_trap">🔑 /.env Leak</button>
+              <button class="btn sm amber" data-sim="dpi_probe">📡 UDP 148B DPI</button>
+              <button class="btn sm amber" data-sim="quic_probe">📶 QUIC Scanner</button>
+              <button class="btn sm" data-sim="web_3xui_trap">🛡 3x-UI Trap</button>
+              <button class="btn sm" style="border-color:rgba(167,139,250,.45);color:#ddd6fe;" data-sim="honeytoken_login">🍯 Honeytoken «root»</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. LIVE TERMINAL -->
+        <section class="screen" id="screen-terminal">
+          <div class="toolbar">
+            <input id="termSearch" class="input mono" placeholder="Поиск по IP, категории, CVE, пути..." style="flex:1;min-width:220px;" />
+            <select id="termSev">
+              <option value="">Любая severity</option>
+              <option value="critical">critical</option>
+              <option value="high">high</option>
+              <option value="medium">medium</option>
+              <option value="low">low</option>
+            </select>
+            <button class="btn sm danger" id="btnClearEvents">Очистить ленту</button>
+          </div>
+          <div class="term-shell">
+            <div class="term-bar">
+              <span class="mono muted" style="font-size:12px;">attack-analyzer — live event stream (SSE /api/v1/stream)</span>
+              <span class="pill" id="termCount">0 events</span>
+            </div>
+            <div class="term-head">
+              <span>Время</span><span>Уровень</span><span class="term-col-hide-sm">Слой</span><span>Источник</span><span class="term-col-hide-sm">Статус</span><span>Событие / Детали</span>
+            </div>
+            <div class="term-body" id="termBody"></div>
+          </div>
+        </section>
+
+        <!-- 3. IP / CIDR SETS -->
+        <section class="screen" id="screen-ipsets">
+          <div class="subtabs">
+            <button class="subtab active" data-ipset-tab="blacklist">⛔ Active Blacklist</button>
+            <button class="subtab" data-ipset-tab="whitelist">🔒 Whitelist &amp; Trusted</button>
+          </div>
+          <div id="ipset-blacklist">
+            <div class="card">
+              <div class="card-head"><h2>Пакетная блокировка IP / CIDR (`POST /api/v1/honeypot/block-batch`)</h2><span class="badge b-teal">Рассылается всем 5 нодам</span></div>
+              <div class="grid-2-eq" style="margin-bottom:0;">
+                <textarea id="batchInput" rows="4" class="mono" style="width:100%;" placeholder="198.51.100.0/24&#10;203.0.113.88&#10;192.0.2.10 (защищено Whitelist)"></textarea>
+                <div style="display:flex;flex-direction:column;justify-content:space-between;gap:10px;">
+                  <div style="display:flex;gap:8px;">
+                    <input id="batchReason" class="input" value="Manual cluster block" style="flex:1;" />
+                    <input id="batchDur" class="input mono" type="number" value="86400" style="width:120px;" title="Сек (0 = навсегда)" />
+                  </div>
+                  <button class="btn danger" id="btnApplyBatch">⛔ Заблокировать списком на всём кластере</button>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>Активные блокировки (<span id="banCount">0</span>)</h2><input id="banSearch" class="input mono" placeholder="Фильтр..." style="width:240px;" /></div>
+              <div class="table-wrap"><table class="ban-table"><colgroup><col style="width:165px"/><col/><col style="width:66px"/><col style="width:152px"/><col style="width:170px"/></colgroup><thead><tr><th>IP / CIDR</th><th>Причина</th><th>Hits</th><th>TTL</th><th></th></tr></thead><tbody id="banBody"></tbody></table></div>
+            </div>
+          </div>
+          <div id="ipset-whitelist" class="hidden">
+            <div class="card">
+              <div class="card-head"><h2>Ненарушаемый Whitelist и Trusted IPs</h2><span class="badge b-teal">Anti-Poisoning Guard</span></div>
+              <div id="whitelistBox" class="code-box"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. SIGNATURE DB -->
+        <section class="screen" id="screen-signatures">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2>❖ База сигнатур `sigdb` (Stage 0–5, SIMD `aho-corasick` + `regex-automata`)</h2>
+                <div class="mono muted" style="font-size:11.5px;" id="sigStatsLine">loading...</div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <button class="btn xs primary" id="btnBundleUpdate" title="Скачать CISA KEV + Nuclei + ET Open, прогнать FP-гейт и раздать на кластер">⬇ Обновить фиды</button>
+                <button class="btn xs" id="btnBundleReload">↻ Reload</button>
+                <button class="btn xs amber" id="btnBundlePromote" style="display:none;">🚀 Промоутить (Canary)</button>
+                <button class="btn xs danger" id="btnBundleRollback">⏪ Откатить</button>
+                <button class="btn xs" id="btnOverridesToggle">⚙ Overrides</button>
+              </div>
+            </div>
+            <div id="bundleMetaLine" class="mono muted" style="font-size:11.5px;margin-bottom:10px;padding:8px 11px;border-radius:10px;background:rgba(8,13,23,0.68);border:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;align-items:center;">Бандл: загрузка...</div>
+            <div style="background:rgba(8,13,23,0.66);border:1px solid var(--border);border-radius:12px;padding:11px 13px;margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <strong style="font-size:12.5px;">📡 Источники фидов CVE / сигнатур <span class="mono muted" style="font-weight:400;font-size:11px;" id="feedsDirLabel"></span></strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn xs danger" id="btnApplyThreatIntel" title="Добавить свежие Feodo Tracker IPs и Spamhaus DROP CIDRs в nftables на 48ч (Whitelist защищён)">⛔ Применить Feodo + Spamhaus</button>
+                  <button class="btn xs" id="btnFeedsEditToggle">✎ Редактировать feeds.json</button>
+                </div>
+              </div>
+              <div id="threatIntelLine" class="mono muted" style="font-size:11px;margin-bottom:7px;"></div>
+              <div id="feedSourcesList" style="display:flex;flex-direction:column;gap:6px;font-size:12px;"></div>
+              <div id="feedsEditBox" class="hidden" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                  <span class="muted" style="font-size:11.5px;">Конфиг источников (<code>feeds.json</code>)</span>
+                  <button class="btn xs primary" id="btnSaveFeeds">💾 Сохранить источники</button>
+                </div>
+                <textarea id="feedsJson" rows="9" class="mono" style="width:100%;font-size:11.5px;"></textarea>
+              </div>
+            </div>
+            <div id="overridesBox" class="hidden" style="background:rgba(8,13,23,0.88);border:1px solid var(--border-hi);border-radius:12px;padding:12px;margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;">
+                <strong style="font-size:12.5px;">Локальные overrides.json (приоритет выше внешних фидов)</strong>
+                <button class="btn xs primary" id="btnSaveOverrides">💾 Сохранить и применить</button>
+              </div>
+              <textarea id="overridesJson" rows="8" class="mono" style="width:100%;font-size:11.5px;"></textarea>
+            </div>
+            <div style="background:rgba(8,13,23,0.78);border:1px solid var(--border);border-radius:13px;padding:14px;margin-bottom:14px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+                <strong style="font-size:13px;">🔬 Живой SIMD Playground (`POST /api/v1/sigdb/test`)</strong>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn xs" data-pg="GET /(X(A))/:%E2%80%9D,1)%E2%80%A8End%20Sub">NemesIIS</button>
+                  <button class="btn xs" data-pg="POST /graph/%2e%2e/v1/management/Actions/Get">Percona PMM</button>
+                  <button class="btn xs" data-pg="GET /pay_systems/arbital/sberbank?number=1%27+AND+EXTRACTVALUE(1,2)">SQLi</button>
+                  <button class="btn xs" data-pg="GET /config.php.bak">.php.bak</button>
+                  <button class="btn xs" data-pg="CONNECT example.com:443">CONNECT</button>
+                  <button class="btn xs" data-pg="POST / HTTP/1.1\nNext-Action: 40a1b2c3">React2Shell</button>
+                  <button class="btn xs" data-pg="GET /org/repo/src/main/wp-login.php">Git /src/ (Safe)</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <input id="pgInput" class="input mono" style="flex:1;min-width:260px;" value="POST /graph/%2e%2e/v1/management/Actions/Get" />
+                <button class="btn primary sm" id="btnPgRun">▶ Проверить в Rust</button>
+              </div>
+              <div id="pgResult" style="margin-top:10px;font-size:12.5px;"></div>
+            </div>
+            <div class="toolbar">
+              <input id="sigSearch" class="input mono" placeholder="Поиск по ID, CVE, названию..." style="flex:1;min-width:200px;" />
+              <select id="sigSource"><option value="">Все источники</option><option value="cisa_kev">CISA KEV</option><option value="owasp_crs">OWASP CRS</option><option value="nuclei">Nuclei</option><option value="et_open">ET Open</option><option value="neo23x0_drl11">Neo23x0 (DRL 1.1)</option><option value="builtin">Built-in</option></select>
+            </div>
+            <div class="table-wrap"><table class="sig-table"><colgroup><col style="width:230px"/><col style="width:110px"/><col/><col style="width:96px"/><col style="width:105px"/></colgroup><thead><tr><th>ID / CVE</th><th>Источник</th><th>Название</th><th>Severity</th><th>Режим</th></tr></thead><tbody id="sigBody"></tbody></table></div>
+          </div>
+        </section>
+
+        <!-- 5. CLUSTER & AGENTS -->
+        <section class="screen" id="screen-cluster">
+          <div class="card">
+            <div class="card-head">
+              <h2>◈ Подключённые Edge-агенты (`GET /api/v1/cluster/agents`)</h2>
+              <span class="pill mono" id="clusterSummaryPill">0 online</span>
+            </div>
+            <div class="agent-grid" id="agentGrid"></div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2>⚡ DDoS / FastNetMon (100–400 Gbps)</h2>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <span class="badge b-low mono" id="fnmModeBadge">signal_only</span>
+                <span class="badge b-teal mono" id="fnmStatusBadge">CALM</span>
+              </div>
+            </div>
+            <div class="mono muted" id="fnmWaveLine" style="font-size:12px;margin-bottom:10px;">Ожидание событий от FastNetMon или локального Smokescreen CMS…</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px;">
+              <div class="pill mono" style="justify-content:space-between;"><span class="dim">Events</span><strong id="fnmEvents">0</strong></div>
+              <div class="pill mono" style="justify-content:space-between;"><span class="dim">Bans</span><strong style="color:var(--rose);" id="fnmBans">0</strong></div>
+              <div class="pill mono" style="justify-content:space-between;"><span class="dim">Unbans</span><strong id="fnmUnbans">0</strong></div>
+              <div class="pill mono" style="justify-content:space-between;"><span class="dim">Skip prefix</span><strong id="fnmSkipPrefix">0</strong></div>
+              <div class="pill mono" style="justify-content:space-between;"><span class="dim">Skip WL</span><strong id="fnmSkipWl">0</strong></div>
+              <div class="pill mono" style="justify-content:space-between;"><span class="dim">Rate limit</span><strong id="fnmSkipRl">0</strong></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <select id="fnmModeSel" class="input" style="width:155px;"><option value="signal_only">signal_only (ISP safe)</option><option value="sync_bans">sync_bans (rate limit)</option></select>
+              <input id="fnmPrefixes" class="input mono" style="flex:1;min-width:200px;" placeholder="protected_prefixes: 192.0.2.0/24, 198.51.100.10/32" />
+              <input id="fnmMaxBans" type="number" min="1" max="1000" value="60" class="input mono" style="width:95px;" title="max_bans_per_min" />
+              <button class="btn primary sm" id="btnSaveFnm">Сохранить FastNetMon</button>
+            </div>
+          </div>
+
+          <div class="grid-2-eq" style="margin-top:14px;">
+            <div class="card">
+              <div class="card-head">
+                <h2>⚙ Настройки связи с агентами</h2>
+                <span class="badge b-low mono" id="clTokBadge">—</span>
+              </div>
+              <div class="form-group"><label><span>URL сервера для агентов (VPN / LAN / HTTPS)</span></label><input id="clServerUrl" class="input mono" placeholder="http://10.0.0.1:777" /></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+                <div class="form-group"><label><span>Порт агента</span></label><input id="clAgentPort" type="number" min="1" max="65535" class="input mono" placeholder="9095" /></div>
+                <div class="form-group"><label><span>Таймаут online (сек)</span></label><input id="clHbTimeout" type="number" min="10" max="300" class="input mono" placeholder="30" /></div>
+                <div class="form-group"><label><span>UDP-сенсор (0=off)</span></label><input id="clUdpPort" type="number" min="0" max="65535" class="input mono" placeholder="51821" /></div>
+              </div>
+              <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;">
+                <label class="toggle" style="font-size:12px;"><input type="checkbox" id="clDefFw" checked /> nftables firewall по умолчанию</label>
+                <label class="toggle" style="font-size:12px;"><input type="checkbox" id="clDefSniffBan" checked /> AF_PACKET auto-ban</label>
+              </div>
+              <div class="form-group">
+                <label><span>Shared Agent Token</span><span class="dim mono" id="clTokMask" style="font-size:11px;">пусто = оставить текущий</span></label>
+                <div style="display:flex;gap:6px;">
+                  <input id="clAgentToken" type="password" class="input mono" placeholder="Новый токен (или сгенерировать)" autocomplete="off" style="flex:1;" />
+                  <button class="btn sm" id="btnGenClTok" title="Сгенерировать новый токен">⟳</button>
+                </div>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+                <button class="btn primary sm" id="btnSaveClSettings">Сохранить настройки</button>
+                <button class="btn sm ghost" id="btnCopyInstallCmd">📋 Копировать systemd-команду</button>
+              </div>
+              <div class="dim mono" id="clBinsInfo" style="font-size:11px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>🚀 Развернуть агент по SSH</h2>
+                <span class="badge b-teal mono">Pure Rust</span>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 90px 110px;gap:8px;">
+                <div class="form-group"><label><span>Host / IP</span></label><input id="sshHost" class="input mono" placeholder="10.0.0.10" /></div>
+                <div class="form-group"><label><span>Порт</span></label><input id="sshPort" type="number" min="1" max="65535" value="22" class="input mono" /></div>
+                <div class="form-group"><label><span>User</span></label><input id="sshUser" class="input mono" value="root" /></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;">
+                <div class="form-group"><label><span>Agent ID</span></label><input id="sshAgentId" class="input mono" placeholder="nl01" /></div>
+                <div class="form-group"><label><span>Region</span></label><input id="sshRegion" class="input mono" placeholder="NL" /></div>
+              </div>
+              <div class="form-group"><label><span>Server URL (пусто = из настроек слева)</span></label><input id="sshServerUrl" class="input mono" placeholder="http://10.0.0.1:777" /></div>
+              <div class="form-group">
+                <label><span>SSH аутентификация</span></label>
+                <select id="sshAuthMode" class="input">
+                  <option value="agent">SSH-ключ / ssh-agent сервера</option>
+                  <option value="key">Вставить приватный ключ (удаляется сразу)</option>
+                </select>
+              </div>
+              <div class="form-group" id="sshKeyWrap" style="display:none;">
+                <label><span>Приватный SSH-ключ</span><span class="dim" style="font-size:11px;">не сохраняется на диске</span></label>
+                <textarea id="sshPrivKey" class="input mono" rows="4" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+              </div>
+              <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px;">
+                <label class="toggle" style="font-size:12px;"><input type="checkbox" id="sshFw" checked /> --firewall</label>
+                <label class="toggle" style="font-size:12px;"><input type="checkbox" id="sshSniffBan" checked /> --sniff-autoban</label>
+              </div>
+              <button class="btn primary sm" id="btnDeploySsh">▶ Развернуть агент</button>
+              <div id="sshDeployLog" class="dim mono" style="font-size:11px;margin-top:10px;white-space:pre-wrap;max-height:180px;overflow-y:auto;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. LEARNING & SERVICE LOGS -->
+        <section class="screen" id="screen-learning">
+          <div class="grid-2-eq">
+            <div class="card">
+              <div class="card-head">
+                <h2>🎓 Режим обучения (Baseline)</h2>
+                <span class="badge b-low mono" id="learnStatusBadge">OFF</span>
+              </div>
+              <div class="dim" style="font-size:12px;margin-bottom:12px;">В режиме обучения все срабатывания пишутся как <code>learning_audit</code> без авто-бана — удобно на новом сервере (24–72 ч), чтобы поймать ложные срабатывания до включения блокировки.</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                <button class="btn sm" data-learn-hrs="24">▶ 24 ч</button>
+                <button class="btn sm" data-learn-hrs="48">▶ 48 ч</button>
+                <button class="btn sm" data-learn-hrs="72">▶ 72 ч</button>
+                <button class="btn danger sm" id="btnLearnOff">■ Выключить</button>
+              </div>
+              <div class="dim mono" id="learnMetaLine" style="font-size:12px;margin-bottom:8px;">—</div>
+              <div id="learnStatsList" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h2>✅ Белый список путей (<code>allow_paths.json</code>)</h2>
+                <span class="badge b-teal mono" id="allowCountBadge">0</span>
+              </div>
+              <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+                <select id="apMethod" class="input" style="width:90px;"><option value="GET">GET</option><option value="*">ANY</option><option value="POST">POST</option></select>
+                <input id="apPath" class="input mono" style="flex:1;min-width:160px;" placeholder="/api/v1/client/version" />
+                <label class="toggle" style="font-size:12px;"><input type="checkbox" id="apExact" checked /> Exact</label>
+                <button class="btn primary sm" id="btnAddAllow">+ Добавить</button>
+              </div>
+              <div id="allowPathsList" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;"></div>
+              <div class="dim" style="font-size:11px;margin-top:8px;">Anti-evasion: проверка на <code>..</code>, <code>%2e</code>, <code>%2f</code>, <code>${</code> и инъекции всегда остаётся активной.</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2>🛡 Массовое подтверждение брутфорса (SSH/SFTP, VoIP, Mail, DB, HTTP)</h2>
+              <span class="badge b-low mono" id="bfCountBadge">0</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+              <label class="dim" style="font-size:12px;">Порог попыток ≥</label>
+              <input id="bfMinHits" type="number" min="1" max="500" value="2" class="input mono" style="width:76px;" />
+              <select id="bfDur" class="input" style="width:130px;">
+                <option value="86400" selected>24 ч</option>
+                <option value="259200">72 ч</option>
+                <option value="604800">7 дн</option>
+                <option value="0">навсегда</option>
+              </select>
+              <button class="btn sm" id="btnLoadBf">🔍 Показать кандидатов</button>
+              <button class="btn danger sm" id="btnBanBf">⚠ Забанить выбранных</button>
+            </div>
+            <div id="bfList" style="display:flex;flex-direction:column;gap:6px;max-height:240px;overflow-y:auto;">
+              <div class="dim" style="font-size:12px;">Нажмите «Показать кандидатов» — сгруппируются все события брутфорса / <code>Failed password</code> со всех нод. Whitelist и адреса агентов пропускаются автоматически.</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2>🔍 Калибровка по историческому логу (Dry-Run, без банов)</h2>
+              <span class="badge b-low mono">read-only</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;">
+              <select id="learnNodeSelect" class="input" style="width:185px;" title="Целевой узел кластера"><option value="all" selected>all (все ноды)</option><option value="server">server (центр)</option></select>
+              <input id="calPath" class="input mono" style="flex:1;min-width:220px;" placeholder="/var/log или /var/log/nginx/access.log" />
+              <select id="calFormat" class="input" style="width:190px;"><option value="auto" selected>auto (файл / каталог)</option><option value="nginx">nginx / angie</option><option value="sshd_sftp">sshd / sftp</option><option value="freepbx">freepbx / asterisk</option><option value="freeswitch">freeswitch</option><option value="voip">voip (auto)</option><option value="mail">mail (postfix/dovecot/exim)</option><option value="database">db (pg/mysql/redis/mongo)</option><option value="custom">custom regex</option></select>
+              <input id="calRegex" class="input mono" style="width:220px;display:none;" placeholder="(?P<ip>\d+\.\d+\.\d+\.\d+)" />
+              <button class="btn" id="btnDiscoverLogs">🔎 Найти логи</button>
+              <button class="btn primary" id="btnRunCal">▶ Просканировать</button>
+            </div>
+            <div id="calOutput" class="dim" style="font-size:12px;">Укажите путь к файлу или каталогу логов (например, <code>/var/log</code>) — в режиме <code>all</code> поиск и dry-run калибровка выполняются сразу на всех онлайн-нодах кластера.</div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2>📜 Наблюдатели логов сервисов (<code>log_watches.json</code>)</h2>
+              <span class="badge b-teal mono" id="lwCountBadge">0</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+              <input id="lwName" class="input" style="width:140px;" placeholder="sftp-auth" />
+              <input id="lwPath" class="input mono" style="flex:1;min-width:200px;" placeholder="/var/log/auth.log" />
+              <select id="lwFormat" class="input" style="width:185px;"><option value="sshd_sftp">sshd / sftp</option><option value="mail">mail (postfix/dovecot/exim)</option><option value="database">db (pg/mysql/redis/mongo)</option><option value="freepbx">freepbx / asterisk</option><option value="freeswitch">freeswitch</option><option value="voip">voip (auto)</option><option value="nginx">nginx / angie</option><option value="custom">custom regex</option></select>
+              <input id="lwRegex" class="input mono" style="width:200px;display:none;" placeholder="(?P<ip>...)" />
+              <input id="lwThreshold" type="number" min="1" max="50" value="3" class="input mono" style="width:80px;" title="Порог страйков" />
+              <button class="btn primary sm" id="btnAddWatch">+ Добавить</button>
+            </div>
+            <div id="lwNodesSummary" class="dim mono" style="font-size:11px;margin-bottom:8px;"></div>
+            <div id="logWatchesList" style="display:flex;flex-direction:column;gap:6px;"></div>
+            <div class="dim" style="font-size:11px;margin-top:8px;">Pure Rust <code>tail -F</code> с отслеживанием <code>inode</code>/logrotate. Для SSH/SFTP, FreePBX/Asterisk, FreeSWITCH, почты (Postfix/Dovecot/Exim) и БД (PostgreSQL/MySQL/Redis/MongoDB) успешные входы получают 15-минутное окно доверия. После изменения списка перезапустите сервис.</div>
+          </div>
+        </section>
+
+        <!-- 7. DECEPTION & CONFIG -->
+        <section class="screen" id="screen-deception">
+          <div class="grid-2-eq">
+            <div class="card">
+              <div class="card-head"><h2>🕸 Active Deception &amp; Лимиты</h2></div>
+              <div class="form-group"><label><span>UDP-мимикрия</span></label><select id="cfgMimic"><option value="quic_h3">quic_h3</option><option value="dns_refused">dns_refused</option><option value="sip_404">sip_404</option><option value="silent">silent</option></select></div>
+              <div class="form-group"><label><span>HTTP Tarpit (мс)</span></label><input id="cfgTarpit" type="number" class="input mono" /></div>
+              <div class="form-group"><label><span>Порог страйков</span></label><input id="cfgThreshold" type="number" class="input mono" /></div>
+              <div class="form-group"><label><span>Длительность бана (сек, 0 = навсегда)</span></label><input id="cfgDur" type="number" class="input mono" /></div>
+              <div class="form-group"><label><span>Canary Honeytoken логины (через запятую)</span></label><input id="cfgTokens" class="input mono" /></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><h2>🔔 Режимы и Telegram Bot API</h2><span class="badge b-low" id="tgStatusBadge">не настроен</span></div>
+              <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:14px;">
+                <label class="toggle"><input type="checkbox" id="cfgEnabled" /> Анализатор активен</label>
+                <label class="toggle"><input type="checkbox" id="cfgWebTraps" /> HTTP/CVE ловушки включены</label>
+                <label class="toggle"><input type="checkbox" id="cfgAutoBlock" /> Автоблокировка нарушителей</label>
+                <label class="toggle"><input type="checkbox" id="cfgTg" /> Telegram-алерты (напрямую через Bot API)</label>
+              </div>
+              <div class="form-group"><label><span>Telegram Bot API Base URL (свой прокси / зеркало)</span><span class="dim mono" style="font-size:11px;">по умолчанию api.telegram.org</span></label><input id="cfgTgApiBase" class="input mono" placeholder="https://api.telegram.org" /></div>
+              <div class="form-group"><label><span>Telegram Bot Token (не зависит от OBWG)</span><span class="dim mono" style="font-size:11px;">пусто = оставить текущий</span></label><input id="cfgBotToken" type="password" class="input mono" placeholder="123456789:AAH..." autocomplete="off" /></div>
+              <div class="form-group"><label><span>Telegram Admin Chat ID</span></label><input id="cfgChatId" class="input mono" placeholder="например 123456789 или -100..." /></div>
+              <div class="form-group"><label><span>Trusted IPs (через запятую)</span></label><input id="cfgTrusted" class="input mono" /></div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn primary" id="btnSaveCfg">💾 Сохранить в state.json</button>
+                <button class="btn" id="btnTestTg">📨 Тест Telegram</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
+              <h2>📬 Политика уведомлений Telegram (уровни и группировка)</h2>
+              <span class="badge b-low mono" id="tgDigestBadge">в дайджесте: 0</span>
+            </div>
+            <div class="grid-2-eq" style="gap:16px;">
+              <div>
+                <div class="dim" style="font-size:12px;margin-bottom:8px;font-weight:600;">По уровню важности (Severity)</div>
+                <div class="form-group"><label><span>Critical</span><span class="badge b-crit">crit</span></label><select id="cfgPolCrit" class="input"><option value="immediate">Сразу</option><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option></select></div>
+                <div class="form-group"><label><span>High</span><span class="badge b-high">high</span></label><select id="cfgPolHigh" class="input"><option value="immediate">Сразу</option><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option></select></div>
+                <div class="form-group"><label><span>Medium</span><span class="badge b-med">med</span></label><select id="cfgPolMed" class="input"><option value="immediate">Сразу</option><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option></select></div>
+                <div class="form-group"><label><span>Low</span><span class="badge b-low">low</span></label><select id="cfgPolLow" class="input"><option value="immediate">Сразу</option><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option></select></div>
+              </div>
+              <div>
+                <div class="dim" style="font-size:12px;margin-bottom:8px;font-weight:600;">Переопределение по типу события (приоритетнее уровня)</div>
+                <div class="form-group"><label><span>Сканеры (порты, QUIC, SIP, DNS)</span></label><select id="cfgPolScanners" class="input"><option value="inherit">Как уровень severity</option><option value="immediate">Сразу</option><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option></select></div>
+                <div class="form-group"><label><span>Эксплоиты (CVE, SigDB, Honeytoken)</span></label><select id="cfgPolExploits" class="input"><option value="inherit">Как уровень severity</option><option value="immediate">Сразу</option><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option></select></div>
+                <div class="form-group"><label><span>Брутфорс (пароли / логины)</span></label><select id="cfgPolBrute" class="input"><option value="inherit">Как уровень severity</option><option value="immediate">Сразу</option><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option></select></div>
+                <div class="form-group"><label><span>Интервал дайджеста (мин, 1–1440)</span><span class="dim mono" style="font-size:11px;">60 = раз в час</span></label><input id="cfgTgDigestMin" type="number" min="1" max="1440" class="input mono" value="60" /></div>
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px;">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <label class="dim" for="cfgPolDropped" style="font-size:12px;font-weight:600;">Повторные (<code>dropped_by_nft</code>):</label>
+                <select id="cfgPolDropped" class="input" style="width:auto;min-width:220px;"><option value="digest">Группировать в дайджест</option><option value="off">Не отправлять</option><option value="immediate">Сразу</option></select>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn" id="btnFlushDigest">📤 Отправить дайджест сейчас</button>
+                <button class="btn primary" id="btnSavePolicy">💾 Сохранить политику</button>
+              </div>
+            </div>
+            <div class="dim" style="font-size:12px;margin-top:8px;">По умолчанию сканеры (включая QUIC) и повторные блокировки (<code>dropped_by_nft</code>) суммируются и приходят одной сводкой раз в час, а эксплоиты и honeytoken-срабатывания отправляются сразу.</div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- FORENSIC DRAWER -->
+  <div class="drawer-backdrop" id="drawerBg"></div>
+  <aside class="drawer" id="forensicDrawer">
+    <div class="drawer-head"><strong>🔍 Forensic Inspector</strong><button class="btn sm ghost" id="btnCloseDrawer">✕</button></div>
+    <div class="drawer-body" id="drawerBody"></div>
+    <div class="drawer-foot" style="flex-wrap:wrap;">
+      <button class="btn sm primary" id="drNotAttack">✓ Не атака</button>
+      <button class="btn sm" id="drConfirmAttack">⚠ Подтвердить атаку</button>
+      <button class="btn sm danger" id="drBanIp">⛔ Ban IP</button>
+      <button class="btn sm danger" id="drBanCidr">⛔ Ban /24</button>
+    </div>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    let token = localStorage.getItem('aa_token') || '';
+    let snap = null;
+    let sigRules = [];
+    let sse = null;
+    let activeEv = null;
+
+    function toast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    async function api(path, opts = {}) {
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+      return data;
+    }
+
+    function showAuth(err) {
+      if (sse) { sse.close(); sse = null; }
+      $('appView').classList.add('hidden');
+      $('authView').classList.remove('hidden');
+      if (err) { $('authErr').textContent = err; $('authErr').classList.remove('hidden'); }
+      else $('authErr').classList.add('hidden');
+    }
+
+    async function enterApp() {
+      try {
+        snap = await api('/api/v1/honeypot');
+        $('authView').classList.add('hidden');
+        $('appView').classList.remove('hidden');
+        renderAll();
+        loadSigRules();
+        loadBundleMeta();
+        connectSSE();
+      } catch (e) {
+        showAuth(e.message);
+      }
+    }
+
+    function connectSSE() {
+      if (sse) sse.close();
+      const q = token ? ('?token=' + encodeURIComponent(token)) : '';
+      sse = new EventSource('/api/v1/stream' + q);
+      sse.onopen = () => { $('sseDot').className = 'dot teal'; $('sseStatus').textContent = 'SSE Live'; };
+      sse.addEventListener('snapshot', (ev) => { snap = JSON.parse(ev.data); renderAll(); });
+      sse.addEventListener('update', (ev) => { snap = JSON.parse(ev.data); renderAll(); });
+      sse.onerror = () => { $('sseDot').className = 'dot amber'; $('sseStatus').textContent = 'SSE Reconnecting'; };
+    }
+
+    let sigMatchedTotal = 0;
+    async function loadSigRules() {
+      try {
+        const q = encodeURIComponent(($('sigSearch').value || '').trim());
+        const src = encodeURIComponent($('sigSource').value || '');
+        const res = await api(`/api/v1/sigdb/rules?q=${q}&source=${src}&limit=250`);
+        sigRules = res.rules || [];
+        sigMatchedTotal = res.matched_total ?? sigRules.length;
+        renderSigRules();
+      } catch (_) {}
+    }
+
+    $('btnLogin').addEventListener('click', () => {
+      token = $('tokInput').value.trim();
+      localStorage.setItem('aa_token', token);
+      enterApp();
+    });
+    $('tokInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnLogin').click(); });
+    $('btnLogout').addEventListener('click', () => { token = ''; localStorage.removeItem('aa_token'); showAuth(''); });
+    $('btnRefresh').addEventListener('click', () => { enterApp(); toast('Данные обновлены'); });
+
+    const titles = {
+      overview: 'Threat Command Overview',
+      terminal: 'Live Event Stream',
+      ipsets: 'IP / CIDR Sets & Threat Feed',
+      signatures: 'Exploit Signature DB & SIMD Playground',
+      cluster: 'Cluster Fleet & Edge Agents',
+      deception: 'Active Deception & Configuration'
+    };
+    function goScreen(name) {
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.screen === name));
+      document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === 'screen-' + name));
+      $('screenTitle').textContent = titles[name] || name;
+    }
+    document.querySelectorAll('.nav-item').forEach((b) => b.addEventListener('click', () => goScreen(b.dataset.screen)));
+    document.querySelectorAll('[data-ipset-tab]').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('[data-ipset-tab]').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      ['blacklist', 'whitelist'].forEach((t) => $('ipset-' + t).classList.toggle('hidden', t !== b.dataset.ipsetTab));
+    }));
+
+    function sevBadge(s) {
+      const m = { critical: 'b-crit', crit: 'b-crit', high: 'b-high', medium: 'b-med', med: 'b-med', teal: 'b-teal' };
+      return m[s] || 'b-low';
+    }
+
+    function renderAll() {
+      if (!snap) return;
+      const st = snap.stats || {};
+      const cl = snap.cluster || { mode: 'standalone', agents: [], agents_online: 0, agents_total: 0, latest_ban_seq: 0, bundle_version: '—' };
+      const sg = snap.sigdb_stats || {};
+      const cidrs = (snap.blocked_ips || []).filter((b) => String(b.ip).includes('/')).length;
+
+      $('sbMode').textContent = 'mode: ' + (cl.mode || 'standalone');
+      $('sbVer').textContent = 'v' + (snap.version || '2.0');
+      $('topAddr').textContent = snap.http_addr || '';
+      $('topSeq').textContent = 'ban_seq #' + (cl.latest_ban_seq || 0);
+      $('kpiBans').textContent = st.active_bans || 0;
+      $('kpiBansSub').textContent = cidrs + ' CIDR • active';
+      $('navBanCount').textContent = st.active_bans || 0;
+      const dropBytes = Number(st.nft_drop_bytes || cl.nft_drop_bytes || 0);
+      const dropBytesLabel = dropBytes >= 1048576 ? (dropBytes / 1048576).toFixed(1) + ' MB' : (dropBytes >= 1024 ? (dropBytes / 1024).toFixed(1) + ' KB' : dropBytes + ' B');
+      $('kpiDrops').textContent = (st.blocked_drops || 0).toLocaleString('en-US');
+      $('kpiProbes').textContent = `${dropBytesLabel} • ${st.udp_probes || 0} UDP • ${st.web_traps || 0} HTTP`;
+      $('kpiVip').textContent = (snap.critical_incidents || []).length;
+      $('navVipCount').textContent = (snap.critical_incidents || []).length;
+      $('kpiNodes').textContent = `${cl.agents_online || 0} / ${cl.agents_total || 0}`;
+      $('navAgentCount').textContent = `${cl.agents_online || 0}/${cl.agents_total || 0}`;
+      $('kpiBundle').textContent = cl.bundle_version || '—';
+      $('kpiSigs').textContent = sg.active_rules || 0;
+      $('navSigCount').textContent = sg.active_rules || 0;
+      $('kpiSigSub').textContent = `compile ${sg.compile_ms ?? 0} ms`;
+
+      renderClusterSvg(cl.agents || []);
+      renderWorldMap(cl.agents || [], snap.events || []);
+      renderVip();
+      renderTerminal();
+      renderBans();
+      renderWhitelist();
+      renderAgents(cl.agents || []);
+      fillConfig();
+    }
+
+    function geoProj(lon, lat) {
+      return [+(((lon + 180) / 360) * 1000).toFixed(1), +(((82 - lat) / 140) * 500).toFixed(1)];
+    }
+    const WORLD_LAND_POLYS = [
+      [[-168,65],[-162,70],[-155,71],[-140,70],[-126,70],[-114,68],[-96,69],[-85,68],[-90,63],[-94,59],[-87,56],[-80,52],[-78,56],[-78,62],[-68,60],[-63,58],[-56,52],[-60,46],[-66,44],[-70,42],[-74,40],[-76,35],[-81,31],[-80,25],[-82,25],[-83,29],[-89,30],[-95,29],[-97,26],[-97,21],[-94,18],[-90,21],[-87,21],[-88,16],[-83,15],[-83,10],[-78,8],[-80,8],[-84,9],[-88,13],[-93,15],[-100,17],[-105,20],[-108,24],[-112,31],[-114,31],[-110,23],[-112,24],[-117,32],[-121,35],[-124,40],[-124,48],[-130,54],[-138,59],[-148,61],[-154,58],[-162,55],[-166,60]],
+      [[-52,60],[-43,60],[-36,66],[-22,70],[-18,77],[-24,82],[-42,83],[-58,81],[-70,77],[-60,72],[-54,67]],
+      [[-84.5,22],[-79,23],[-74.5,20],[-77,20],[-82,22]],
+      [[-78,9],[-75,11],[-70,12],[-62,10],[-52,4],[-49,0],[-41,-3],[-35,-6],[-35,-10],[-39,-15],[-41,-22],[-46,-24],[-49,-28],[-53,-34],[-58,-38],[-64,-42],[-67,-47],[-68,-54],[-73,-53],[-75,-46],[-73,-38],[-71,-30],[-70,-18],[-76,-14],[-81,-5],[-80,1],[-78,5]],
+      [[-24,65],[-18,66.2],[-13.5,65.2],[-15,63.8],[-22,63.8]],
+      [[-5.5,50],[-1,50.8],[1.7,52.5],[0,54],[-2,56],[-3,58.6],[-5.5,58],[-5.5,55],[-3.5,53.4],[-5,51.5]],
+      [[-10,51.6],[-6,52.2],[-5.8,54.8],[-8.5,55.2],[-10.2,53.5]],
+      [[-9,37],[-9,43],[-2,43.4],[-4.5,48],[2,51],[5,53.5],[8.5,54],[8.2,57],[10.6,57.7],[12,55.5],[14,54],[19,54.5],[21,56],[24,57],[24,59.5],[28,60],[21,61],[21,65],[18,63],[16,58],[13,56],[11,59],[5.5,59],[5,62],[10,64],[14,68],[20,70],[26,71],[31,70],[40,67],[44,68],[58,70],[68,73],[82,73],[104,77],[124,73],[142,72],[165,69],[178,66],[172,62],[162,60],[162,56],[156,51],[158,58],[145,59],[136,54],[140,48],[135,44],[131,42],[129,35],[126,35],[126,38],[124,40],[121,39],[118,39],[122,37],[120,35],[122,31],[120,27],[116,23],[110,20],[108,16],[109,12],[105,9],[102,12],[100,13],[103,2],[104,1.3],[100,5],[98,10],[96,16],[92,21],[88,22],[85,20],[80,15],[80,10],[77.5,8],[75,12],[73,19],[69,23],[66,25],[60,25],[56,27],[52,25],[50,29],[48,30],[50,26],[56,24],[59,22],[54,17],[44,12.5],[41,17],[35,28],[34,31],[36,36],[30,36.5],[27,37],[26,40],[29,41],[28,44],[31,46],[36,46],[39,44],[41,41.5],[36,41.5],[28,41],[24,40],[23,37],[20,39],[18,42],[14,45.5],[12.5,44],[16,41],[18.5,40],[15.5,38],[13,41.5],[9,44.4],[5,43.3],[3,42.4],[0,39],[-2,36.8],[-5.6,36]],
+      [[-6,35.8],[3,36.8],[10.5,37],[11,33],[16,31.5],[20,32],[25,31.5],[32.5,31.2],[34,28],[38,21],[43,12.5],[51.2,11.8],[49,6],[41,-2],[40,-10],[40.5,-15],[35,-20],[32.5,-26],[28,-33],[20,-34.8],[18.3,-34],[15,-26],[12,-17],[13,-12],[12,-6],[9,0],[9,4],[3,6],[-4,5],[-8,4.5],[-13,8],[-17.4,14.7],[-16,21],[-13,27],[-10,31]],
+      [[49.2,-12],[50.4,-15],[47.2,-25],[44,-25],[44,-18],[47,-14]],
+      [[130,31.5],[131.5,34],[136,34.5],[140.8,35.8],[141.5,39.5],[140.5,41.3],[138,38],[135,35.6],[131,34.2]],
+      [[140,42],[145.5,43.5],[144,45],[141,45.2],[140,43]],
+      [[114,-22],[122,-18],[129,-15],[131,-12],[136,-12],[136,-15],[141,-16],[142.5,-11],[146,-18],[150,-23],[153.5,-28],[151,-34],[149,-37.5],[144,-38.5],[138,-35.5],[135,-34],[129,-32],[122,-34],[115,-34],[114,-27]],
+      [[173,-35],[178,-37.5],[175,-41.5],[173,-39]]
+    ];
+    const REGION_COORDS = {
+      US: [-98.0, 39.0],
+      CA: [-106.0, 56.0],
+      DE: [10.4, 51.2],
+      FI: [25.7, 61.9],
+      NL: [5.3, 52.1],
+      FR: [2.2, 46.2],
+      GB: [-2.0, 54.0],
+      RU: [37.6, 55.7],
+      SG: [103.8, 1.3],
+      JP: [138.3, 36.2],
+      HUB: [10.0, 50.0]
+    };
+    function initWorldMap() {
+      if ($('worldLandLayer').innerHTML) return;
+      let grid = '';
+      for (let lat = -30; lat <= 60; lat += 30) {
+        const [, y] = geoProj(0, lat);
+        grid += `<line x1="0" y1="${y}" x2="1000" y2="${y}" stroke="rgba(56,189,248,0.08)" stroke-width="1"/>`;
+        grid += `<text x="8" y="${y - 4}" fill="rgba(148,163,184,0.38)" font-size="9" font-family="ui-monospace,monospace">${lat === 0 ? '0° EQ' : (lat > 0 ? lat + '°N' : (-lat) + '°S')}</text>`;
+      }
+      for (let lon = -120; lon <= 120; lon += 60) {
+        const [x] = geoProj(lon, 0);
+        grid += `<line x1="${x}" y1="0" x2="${x}" y2="500" stroke="rgba(56,189,248,0.07)" stroke-width="1"/>`;
+      }
+      $('worldGridLayer').innerHTML = grid;
+      $('worldLandLayer').innerHTML = WORLD_LAND_POLYS.map((poly) => {
+        const d = poly.map((pt, i) => {
+          const [x, y] = geoProj(pt[0], pt[1]);
+          return (i === 0 ? 'M' : 'L') + x + ',' + y;
+        }).join(' ') + ' Z';
+        return `<path d="${d}"/>`;
+      }).join('');
+    }
+    function renderWorldMap(agents, events) {
+      initWorldMap();
+      const hub = geoProj(REGION_COORDS.HUB[0], REGION_COORDS.HUB[1]);
+      $('worldHubsLayer').innerHTML = `
+        <circle cx="${hub[0]}" cy="${hub[1]}" r="6.5" fill="#38bdf8" stroke="#fff" stroke-width="1.5"/>
+        <circle cx="${hub[0]}" cy="${hub[1]}" r="13" fill="none" stroke="#38bdf8" stroke-width="1.2" opacity="0.55"/>
+        <text x="${hub[0] + 10}" y="${hub[1] - 12}" fill="#7dd3fc" font-size="10" font-weight="800" font-family="ui-monospace,monospace">HUB</text>`;
+      let arcs = '', nodes = '';
+      agents.forEach((a, idx) => {
+        const reg = String(a.region || '').toUpperCase();
+        const ll = REGION_COORDS[reg] || [10 + (idx % 5) * 8, 42 + (idx % 3) * 6];
+        const pt = geoProj(ll[0], ll[1]);
+        const col = a.status === 'online' ? '#00d4aa' : (a.status === 'revoked' ? '#fb7185' : '#f59e0b');
+        const mx = (pt[0] + hub[0]) / 2;
+        const my = Math.min(pt[1], hub[1]) - Math.max(24, Math.hypot(pt[0] - hub[0], pt[1] - hub[1]) * 0.25);
+        arcs += `<path class="geo-arc" d="M${pt[0]},${pt[1]} Q${mx},${my} ${hub[0]},${hub[1]}" stroke="${col}"/>`;
+        const dy = idx % 2 === 1 ? -11 : 18;
+        nodes += `<g>
+          <circle cx="${pt[0]}" cy="${pt[1]}" r="5.2" fill="${col}" stroke="#fff" stroke-width="1.2"/>
+          <text x="${pt[0]}" y="${pt[1] + dy}" text-anchor="middle" fill="#e2e8f0" font-size="9.5" font-weight="700" font-family="ui-monospace,monospace">${esc(a.agent_id)}</text>
+        </g>`;
+      });
+      const liveCount = (events || []).length;
+      $('geoStatusPill').textContent = liveCount > 0 ? `${liveCount} событий в ленте` : '0 активных атак (чисто)';
+      $('worldArcsLayer').innerHTML = arcs;
+      $('worldNodesLayer').innerHTML = nodes;
+    }
+
+    function renderClusterSvg(agents) {
+      const svg = $('clusterSvg');
+      const n = Math.max(agents.length, 1);
+      let paths = '', nodes = '';
+      agents.forEach((a, i) => {
+        const x = agents.length === 1 ? 320 : 80 + (i * (480 / Math.max(agents.length - 1, 1)));
+        const col = a.status === 'online' ? '#00d4aa' : (a.status === 'revoked' ? '#fb7185' : '#f59e0b');
+        paths += `<path d="M${x} 76 C${x} 135, 320 120, 320 164" fill="none" stroke="${col}" stroke-opacity="0.28" stroke-width="2.6"/>`;
+        paths += `<path class="flow-line" d="M${x} 76 C${x} 135, 320 120, 320 164" fill="none" stroke="${col}" stroke-width="2"/>`;
+        nodes += `
+          <g transform="translate(${x - 62}, 18)">
+            <rect width="124" height="58" rx="12" fill="rgba(15,23,42,0.94)" stroke="${col}" stroke-width="1.6"/>
+            <circle cx="16" cy="22" r="4.5" fill="${col}"/>
+            <text x="27" y="26" fill="#f8fafc" font-size="12.5" font-weight="700" font-family="ui-monospace,monospace">${esc(a.agent_id)} (${esc(a.region || '?')})</text>
+            <text x="14" y="45" fill="#94a3b8" font-size="10" font-family="ui-monospace,monospace">${esc(a.remote_ip)}</text>
+          </g>`;
+      });
+      if (!agents.length) {
+        nodes = `<text x="320" y="65" text-anchor="middle" fill="#64748b" font-size="12">Ожидание подключения агентов...</text>`;
+      }
+      svg.innerHTML = paths + nodes + `
+        <g transform="translate(175, 164)">
+          <rect width="290" height="66" rx="15" fill="rgba(12,22,40,0.96)" stroke="#38bdf8" stroke-width="1.8"/>
+          <text x="145" y="26" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">CENTRAL SERVER</text>
+          <text x="145" y="45" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-family="ui-monospace,monospace">${esc(snap.http_addr || 'server:777')} • CLUSTER</text>
+        </g>`;
+    }
+
+    function parseIsoSafe(iso) {
+      if (!iso) return null;
+      const norm = String(iso).replace(/(\.\d{3})\d+/, '$1').replace(/\+00:00$/, 'Z');
+      const d = new Date(norm);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    function fmtTime(iso) {
+      if (!iso) return '—';
+      const d = parseIsoSafe(iso);
+      return !d ? String(iso).slice(11, 19) : d.toLocaleTimeString('ru-RU', { hour12: false });
+    }
+    function fmtDateTime(iso) {
+      if (!iso) return '—';
+      const d = parseIsoSafe(iso);
+      if (!d) return String(iso).slice(0, 19).replace('T', ' ');
+      return d.toLocaleString('ru-RU', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    }
+    function fmtRemainingHours(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      if (h > 0) return `${h} ч ${m} мин`;
+      if (m > 0) return `${m} мин`;
+      return `< 1 мин`;
+    }
+
+    function actionBadge(a) {
+      const s = String(a || '');
+      if (s === 'dropped_by_nft') return '<span class="badge b-teal">NFT DROP</span>';
+      if (s.includes('auto_blocked') || s.includes('auto_banned') || s === 'https_443_ban' || s === 'manual_ban') return '<span class="badge b-crit">BANNED</span>';
+      if (s === 'audit_only') return '<span class="badge b-med">AUDIT</span>';
+      if (s === 'whitelist_skipped') return '<span class="badge b-teal">WHITELIST</span>';
+      return `<span class="badge b-low">${esc(s || 'log')}</span>`;
+    }
+
+    function renderVip() {
+      const list = snap.critical_incidents || [];
+      if (!list.length) {
+        $('vipList').innerHTML = '<div class="muted" style="text-align:center;padding:28px;">Пока нет критических инцидентов — периметр чист.</div>';
+        return;
+      }
+      $('vipList').innerHTML = list.slice(0, 30).map((ev, i) => `
+        <div class="inc-item" data-vip-idx="${i}">
+          <div class="inc-head">
+            <div class="inc-badges"><span class="badge ${sevBadge(ev.severity)}">${esc(ev.severity)}</span><span class="badge b-med">${esc(ev.layer)}</span>${actionBadge(ev.action)}</div>
+            <span class="mono muted inc-time">${esc(fmtTime(ev.timestamp))}</span>
+          </div>
+          <div class="inc-cat cell-wrap">${esc(ev.category)}</div>
+          <div class="mono muted inc-target">${esc(ev.source_ip)} → ${esc(ev.target)}</div>
+        </div>`).join('');
+      document.querySelectorAll('[data-vip-idx]').forEach((el) => el.addEventListener('click', () => openDrawer(list[+el.dataset.vipIdx])));
+    }
+
+    function renderTerminal() {
+      const q = ($('termSearch').value || '').trim().toLowerCase();
+      const sev = $('termSev').value;
+      const list = (snap.events || []).filter((e) => {
+        if (sev && e.severity !== sev) return false;
+        if (q && !(e.source_ip + ' ' + e.category + ' ' + e.target + ' ' + e.details + ' ' + e.action).toLowerCase().includes(q)) return false;
+        return true;
+      });
+      $('termCount').textContent = list.length + ' events';
+      $('termBody').innerHTML = list.map((e, i) => `
+        <div class="term-line ${e.action === 'dropped_by_nft' ? 'is-drop' : (e.severity === 'critical' ? 'is-crit' : (e.action === 'whitelist_skipped' ? 'is-wl' : ''))}" data-ev-idx="${i}">
+          <span class="dim">${esc(fmtTime(e.timestamp))}</span>
+          <span><span class="badge ${sevBadge(e.severity)}">${esc(e.severity)}</span></span>
+          <span class="term-col-hide-sm" style="color:var(--sky);" title="${esc(e.layer)}">${esc(e.layer)}</span>
+          <span style="color:${e.severity === 'critical' ? '#fda4af' : '#cbd5e1'};" title="${esc(e.source_ip)}">${esc(e.source_ip)}</span>
+          <span class="term-col-hide-sm">${actionBadge(e.action)}</span>
+          <span title="${esc(e.category + ' — ' + e.details)}"><strong>${esc(e.category)}</strong> — ${esc(e.details)}</span>
+        </div>`).join('') || '<div class="muted" style="padding:20px;text-align:center;">Нет событий по фильтру</div>';
+      document.querySelectorAll('[data-ev-idx]').forEach((el) => el.addEventListener('click', () => openDrawer(list[+el.dataset.evIdx])));
+    }
+
+    function renderBans() {
+      const q = ($('banSearch').value || '').trim().toLowerCase();
+      const rows = (snap.blocked_ips || []).filter((b) => !q || (b.ip + ' ' + b.reason).toLowerCase().includes(q));
+      $('banCount').textContent = rows.length;
+      $('banBody').innerHTML = rows.map((b) => `
+        <tr>
+          <td class="mono cell-nowrap" style="color:var(--rose);font-weight:700;" title="${esc(b.ip)}">${esc(b.ip)}</td>
+          <td class="cell-wrap">${esc(b.reason)}</td>
+          <td class="mono cell-nowrap">${b.hits}</td>
+          <td class="mono muted cell-nowrap">${b.permanent ? '<span class="badge b-crit">Permanent</span>' : esc(fmtDateTime(b.expires_at))}</td>
+          <td><div class="row-actions">${b.permanent ? '' : `<button class="btn xs danger" data-permban="${esc(b.ip)}" data-reason="${esc(b.reason)}" title="Перевести в постоянный бан">∞</button>`}<button class="btn xs" data-unban="${esc(b.ip)}">Разбанить</button></div></td>
+        </tr>`).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;">Список блокировок пуст</td></tr>';
+      document.querySelectorAll('[data-permban]').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await api('/api/v1/honeypot/block', { method: 'POST', body: JSON.stringify({ ip: btn.dataset.permban, reason: btn.dataset.reason || 'Permanent ban', duration_seconds: 0 }) });
+          toast('Постоянный бан применён: ' + btn.dataset.permban);
+        } catch (e) { toast('Ошибка: ' + e.message); }
+      }));
+      document.querySelectorAll('[data-unban]').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await api('/api/v1/honeypot/unblock/' + encodeURIComponent(btn.dataset.unban), { method: 'DELETE' });
+          toast('Разбанено на кластере: ' + btn.dataset.unban);
+        } catch (e) { toast('Ошибка: ' + e.message); }
+      }));
+    }
+
+    function renderWhitelist() {
+      const lines = ['== Whitelist CIDRs ==', ...(snap.whitelist_cidrs || []), '', '== Trusted IPs (auto-synced with agents) ==', ...(snap.trusted_ips || [])];
+      $('whitelistBox').textContent = lines.join('\n');
+    }
+
+    function renderSigRules() {
+      const sg = (snap && snap.sigdb_stats) || {};
+      $('sigStatsLine').textContent = `active_rules: ${sg.active_rules ?? 0} • показано ${sigRules.length} из ${sigMatchedTotal} • compile_ms: ${sg.compile_ms ?? 0} ms • uri_anchors: ${sg.unique_uri_anchors ?? 0} • query_anchors: ${sg.unique_query_anchors ?? 0} • quarantined: ${sg.quarantined_short_anchor ?? 0}`;
+      $('sigBody').innerHTML = sigRules.map((r) => `
+        <tr>
+          <td><div class="mono" style="color:var(--sky);font-weight:700;">${esc(r.id)}</div><div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:3px;">${(r.cve_ids || []).slice(0, 3).map((c) => `<span class="badge b-low">${esc(c)}</span>`).join('')}${r.in_cisa_kev ? '<span class="badge b-kev">KEV</span>' : ''}</div></td>
+          <td class="muted mono cell-nowrap">${esc(r.source)}</td>
+          <td class="cell-wrap">${esc(r.name)}</td>
+          <td class="cell-nowrap"><span class="badge ${sevBadge(r.severity)}">${esc(r.severity)}</span></td>
+          <td class="mono muted cell-nowrap">${esc(r.mode)}</td>
+        </tr>`).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;">Нет совпадений</td></tr>';
+    }
+
+    function renderAgents(agents) {
+      const online = agents.filter((a) => a.status === 'online').length;
+      $('clusterSummaryPill').textContent = `${online} / ${agents.length} online`;
+      $('agentGrid').innerHTML = agents.map((a) => `
+        <div class="agent-card ${a.revoked ? 'revoked' : ''}">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;"><span class="dot ${a.status === 'online' ? 'teal' : (a.status === 'revoked' ? 'rose' : 'amber')}"></span><strong class="mono" style="font-size:15px;">${esc(a.agent_id)}</strong></div>
+              <div class="muted mono" style="font-size:11.5px;margin-top:2px;">${esc(a.region)} • ${esc(a.remote_ip)}</div>
+            </div>
+            <span class="badge ${a.status === 'online' ? 'b-teal' : (a.status === 'revoked' ? 'b-crit' : 'b-high')}">${esc(a.status)}</span>
+          </div>
+          <div class="mono muted" style="font-size:11.5px;">Bundle: ${esc(a.bundle_version)} • v${esc(a.version)}</div>
+          <div class="mono muted" style="font-size:11.5px;">Local bans: <strong style="color:var(--rose);">${a.local_bans}</strong> • Events: ${a.events_reported}</div>
+          <div class="mono muted" style="font-size:11.5px;">NFT drops: <strong style="color:var(--teal);">${(a.nft_drop_packets || 0).toLocaleString('en-US')} pkt</strong> (${a.nft_drop_bytes >= 1048576 ? (a.nft_drop_bytes / 1048576).toFixed(1) + ' MB' : (a.nft_drop_bytes >= 1024 ? (a.nft_drop_bytes / 1024).toFixed(1) + ' KB' : (a.nft_drop_bytes || 0) + ' B')})</div>
+          <div class="mono muted" style="font-size:11.5px;">Traffic: <strong>${(a.current_pps || 0).toLocaleString('en-US')} pps</strong> <span class="dim">(peak ${(a.peak_pps || 0).toLocaleString('en-US')})</span> ${a.under_attack ? '<span class="badge b-crit">DDoS</span>' : ''}</div>
+          <div class="mono dim" style="font-size:11px;">Last seen: ${esc(fmtTime(a.last_seen))}</div>
+          ${a.revoked ? '' : `<button class="btn xs danger" data-revoke="${esc(a.agent_id)}">Revoke Token</button>`}
+        </div>`).join('') || '<div class="muted">Нет подключённых агентов</div>';
+      document.querySelectorAll('[data-revoke]').forEach((btn) => btn.addEventListener('click', async () => {
+        try {
+          await api('/api/v1/cluster/agents/' + encodeURIComponent(btn.dataset.revoke), { method: 'DELETE' });
+          toast('Токен агента отозван: ' + btn.dataset.revoke);
+          enterApp();
+        } catch (e) { toast('Ошибка: ' + e.message); }
+      }));
+    }
+
+    function fillConfig() {
+      const c = snap.config || {};
+      if (document.activeElement && document.activeElement.id.startsWith('cfg')) return;
+      $('cfgMimic').value = c.udp_mimic_mode || 'quic_h3';
+      $('cfgTarpit').value = c.tarpit_delay_ms ?? 1200;
+      $('cfgThreshold').value = c.block_threshold ?? 3;
+      $('cfgDur').value = c.block_duration_seconds ?? 86400;
+      $('cfgTokens').value = (c.honeytoken_logins || []).join(', ');
+      $('cfgEnabled').checked = !!c.enabled;
+      $('cfgWebTraps').checked = !!c.web_traps_enabled;
+      $('cfgAutoBlock').checked = !!c.auto_block;
+      $('cfgTg').checked = !!c.telegram_alerts;
+      $('cfgChatId').value = snap.admin_chat_id || '';
+      $('cfgTgApiBase').value = snap.telegram_api_base || 'https://api.telegram.org';
+      $('cfgTrusted').value = (snap.trusted_ips || []).join(', ');
+      const tgOk = !!(snap.telegram_bot_configured && snap.admin_chat_id);
+      $('tgStatusBadge').className = 'badge ' + (tgOk ? 'b-teal' : (snap.telegram_bot_configured ? 'b-high' : 'b-low'));
+      $('tgStatusBadge').textContent = tgOk ? 'Bot API готов' : (snap.telegram_bot_configured ? 'нужен Chat ID' : 'нужен Bot Token');
+      $('cfgBotToken').placeholder = snap.telegram_bot_configured ? '•••••• (настроен, пусто = не менять)' : '123456789:AAH...';
+      const pol = snap.telegram_policy || {};
+      $('cfgPolCrit').value = pol.critical || 'immediate';
+      $('cfgPolHigh').value = pol.high || 'immediate';
+      $('cfgPolMed').value = pol.medium || 'digest';
+      $('cfgPolLow').value = pol.low || 'off';
+      $('cfgPolScanners').value = pol.scanners || 'digest';
+      $('cfgPolExploits').value = pol.exploits || 'immediate';
+      $('cfgPolBrute').value = pol.bruteforce || 'digest';
+      $('cfgPolDropped').value = pol.dropped_by_nft || 'digest';
+      $('cfgTgDigestMin').value = pol.digest_interval_minutes ?? 60;
+      const dgPend = snap.telegram_digest_pending || 0;
+      const dgBuck = snap.telegram_digest_buckets || 0;
+      $('tgDigestBadge').className = 'badge mono ' + (dgPend > 0 ? 'b-teal' : 'b-low');
+      $('tgDigestBadge').textContent = dgPend > 0 ? `в дайджесте: ${dgPend} (${dgBuck} кат.)` : 'в дайджесте: 0';
+      const lm = snap.learning_mode || {};
+      let remSec = lm.remaining_seconds;
+      if (lm.active && lm.until && (remSec === undefined || remSec === null)) {
+        const dt = parseIsoSafe(lm.until);
+        remSec = dt ? Math.max(0, Math.floor((dt.getTime() - Date.now()) / 1000)) : 0;
+      }
+      const remHrs = lm.active ? (remSec || 0) / 3600 : 0;
+      const activeBucket = lm.active ? (remHrs > 48.5 ? '72' : (remHrs > 24.5 ? '48' : '24')) : '';
+      document.querySelectorAll('[data-learn-hrs]').forEach((btn) => {
+        btn.classList.toggle('primary', btn.dataset.learnHrs === activeBucket);
+      });
+      $('navLearnBadge').className = 'nav-count ' + (lm.active ? 'teal' : '');
+      $('navLearnBadge').textContent = lm.active ? `${Math.max(1, Math.ceil(remHrs))}ч` : 'OFF';
+      $('learnStatusBadge').className = 'badge mono ' + (lm.active ? 'b-teal' : 'b-low');
+      $('learnStatusBadge').textContent = lm.active ? `ON • ${fmtRemainingHours(remSec)}` : 'OFF';
+      $('learnMetaLine').textContent = lm.active && lm.until
+        ? `Активен до: ${fmtDateTime(lm.until)} (осталось ${fmtRemainingHours(remSec)}) • Allow paths: ${lm.allow_paths_count || 0}`
+        : `Обычный режим защиты • Allow paths: ${lm.allow_paths_count || 0}`;
+      // Global UNDER_ATTACK banner & FastNetMon live card
+      const fnm = snap.fastnetmon || {};
+      const uaNodes = ((snap.cluster && snap.cluster.agents) || []).filter((a) => a.under_attack);
+      const bannerParts = [];
+      if (fnm.under_attack) {
+        const w = fnm.wave || {};
+        bannerParts.push(`FastNetMon${w.last_origin_agent_id ? ' via ' + w.last_origin_agent_id : ''}: ${w.last_attack_type || 'ddos'} (${(w.last_pps || 0).toLocaleString('en-US')} pps, ${w.last_gbps || 0} Gbps)`);
+      }
+      if (uaNodes.length) {
+        bannerParts.push('Ноды: ' + uaNodes.map((a) => `${a.agent_id} (${(a.current_pps || 0).toLocaleString('en-US')} pps)`).join(', '));
+      }
+      const ddosBanner = $('ddosBanner');
+      if (ddosBanner) {
+        ddosBanner.style.display = bannerParts.length ? 'flex' : 'none';
+        if (bannerParts.length) $('ddosBannerText').textContent = bannerParts.join(' • ');
+      }
+      if ($('fnmModeBadge')) {
+        $('fnmModeBadge').textContent = fnm.mode || 'signal_only';
+        $('fnmStatusBadge').className = 'badge mono ' + (fnm.under_attack || uaNodes.length ? 'b-crit' : 'b-teal');
+        $('fnmStatusBadge').textContent = fnm.under_attack || uaNodes.length ? 'UNDER_ATTACK' : 'CALM';
+        $('fnmEvents').textContent = fnm.events_received || 0;
+        $('fnmBans').textContent = fnm.bans_applied || 0;
+        $('fnmUnbans').textContent = fnm.unbans_applied || 0;
+        $('fnmSkipPrefix').textContent = fnm.skipped_prefix || 0;
+        $('fnmSkipWl').textContent = fnm.skipped_whitelist || 0;
+        $('fnmSkipRl').textContent = fnm.skipped_ratelimit || 0;
+        const w = fnm.wave || {};
+        $('fnmWaveLine').textContent = w.last_seen
+          ? `Последняя волна: ${w.last_action || '-'} • ${w.last_attack_type || 'ddos'} • IP: ${w.last_ip || '-'} • ${(w.last_pps || 0).toLocaleString('en-US')} pps / ${w.last_gbps || 0} Gbps • via ${w.last_origin_agent_id || 'direct'} (${fmtDateTime(w.last_seen)})`
+          : (uaNodes.length ? `Локальный Smokescreen DDoS на нодах: ${uaNodes.map((a) => a.agent_id).join(', ')}` : 'Ожидание событий от FastNetMon или локального Smokescreen CMS…');
+      }
+      const ls = lm.stats || [];
+      $('learnStatsList').innerHTML = ls.length ? ls.map((s) => {
+        const nb = (s.nodes && s.nodes.length) ? s.nodes.map((n) => `<span class="badge b-low mono" style="font-size:10px;padding:1px 5px;">${esc(n)}</span>`).join(' ') + ' ' : '';
+        return `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid rgba(148,163,184,0.16);border-radius:10px;font-size:12px;">
+          <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${nb}<strong class="mono" style="color:var(--sky);">${esc(s.key)}</strong> <span class="dim">${esc(s.sample_target)}</span></div>
+          <div style="display:flex;gap:6px;align-items:center;flex-shrink:0;"><span class="mono">${s.hits} hit / ${s.unique_ips} IP</span><button class="btn sm ghost" data-disable-sig="${esc(s.key)}">✕</button></div>
+        </div>`;
+      }).join('') : '<div class="dim" style="font-size:12px;">Нет накопленной статистики обучения</div>';
+      $('learnStatsList').querySelectorAll('[data-disable-sig]').forEach((b) => b.addEventListener('click', async () => {
+        try {
+          await api('/api/v1/learning/not-an-attack', { method: 'POST', body: JSON.stringify({ sig_id: b.dataset.disableSig, action: 'disable_rule', unban_ip: false, add_to_corpus: false }) });
+          toast('Правило отключено: ' + b.dataset.disableSig);
+        } catch (e) { toast('Ошибка: ' + e.message); }
+      }));
+    }
+
+    function openDrawer(ev) {
+      activeEv = ev;
+      $('drawerBody').innerHTML = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;"><span class="badge ${sevBadge(ev.severity)}">${esc(ev.severity)}</span><span class="badge b-teal">${esc(ev.layer)}</span><span class="badge b-low">${esc(ev.action)}</span></div>
+        <div><strong style="font-size:15px;">${esc(ev.category)}</strong><div class="mono muted" style="font-size:12px;">${esc(ev.source_ip)} → ${esc(ev.target)}</div></div>
+        <div class="code-box">${esc(ev.details)}</div>
+        ${ev.user_agent ? `<div class="code-box muted">UA: ${esc(ev.user_agent)}</div>` : ''}`;
+      $('drawerBg').classList.add('open');
+      $('forensicDrawer').classList.add('open');
+    }
+    function closeDrawer() { $('drawerBg').classList.remove('open'); $('forensicDrawer').classList.remove('open'); }
+    $('btnCloseDrawer').addEventListener('click', closeDrawer);
+    $('drawerBg').addEventListener('click', closeDrawer);
+    $('drBanIp').addEventListener('click', async () => {
+      if (!activeEv) return;
+      const dur = snap && snap.config ? (snap.config.block_duration_seconds ?? 86400) : 86400;
+      try { await api('/api/v1/honeypot/block', { method: 'POST', body: JSON.stringify({ ip: activeEv.source_ip, reason: activeEv.category, duration_seconds: dur }) }); toast('Забанен на кластере: ' + activeEv.source_ip); closeDrawer(); }
+      catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('drBanCidr').addEventListener('click', async () => {
+      if (!activeEv) return;
+      const dur = snap && snap.config ? (snap.config.block_duration_seconds ?? 86400) : 86400;
+      const cidr = activeEv.source_ip.split('.').slice(0, 3).join('.') + '.0/24';
+      try { await api('/api/v1/honeypot/block', { method: 'POST', body: JSON.stringify({ ip: cidr, reason: activeEv.category, duration_seconds: dur }) }); toast('Подсеть забанена: ' + cidr); closeDrawer(); }
+      catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    function extractSigId(details) {
+      const m = String(details || '').match(/SIG-[A-Za-z0-9_-]+/);
+      return m ? m[0] : '';
+    }
+    $('drNotAttack').addEventListener('click', async () => {
+      if (!activeEv) return;
+      const sigId = extractSigId(activeEv.details);
+      try {
+        const r = await api('/api/v1/learning/not-an-attack', {
+          method: 'POST',
+          body: JSON.stringify({
+            ip: activeEv.source_ip,
+            target: activeEv.target,
+            sig_id: sigId,
+            user_agent: activeEv.user_agent || '',
+            action: sigId ? 'both' : 'allow_path',
+            exact: true,
+            unban_ip: true,
+            add_to_corpus: true,
+            note: 'Marked not-an-attack from Forensic Drawer'
+          })
+        });
+        toast(`Исключено: allow=${r.added_allow_path}, corpus=${r.added_clean_corpus}, unban=${r.unbanned}, rule=${r.override || '-'}`);
+        closeDrawer();
+        loadLearningData();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('drConfirmAttack').addEventListener('click', async () => {
+      if (!activeEv) return;
+      const sigId = extractSigId(activeEv.details);
+      const dur = snap && snap.config ? (snap.config.block_duration_seconds ?? 86400) : 86400;
+      try {
+        const r = await api('/api/v1/learning/confirm-attack', {
+          method: 'POST',
+          body: JSON.stringify({ ip: activeEv.source_ip, sig_id: sigId, escalate_rule: !!sigId, duration_seconds: dur })
+        });
+        toast(`Атака подтверждена: banned=${r.banned}, escalated=${r.escalated}`);
+        closeDrawer();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+
+    function learnNodeId() { return ($('learnNodeSelect') && $('learnNodeSelect').value) || 'all'; }
+    function learnNodeQuery(aid) { const n = aid !== undefined ? aid : learnNodeId(); return n && n !== 'server' ? '?agent_id=' + encodeURIComponent(n) : ''; }
+    function fmtNodeBadges(nodes) { return (nodes && nodes.length) ? nodes.map((n) => `<span class="badge b-low mono" style="font-size:10px;padding:1px 5px;">${esc(n)}</span>`).join(' ') : ''; }
+    function fmtNodesStatusLine(nodes) {
+      if (!nodes || !nodes.length) return '';
+      return nodes.map((n) => n.ok
+        ? `<span style="color:var(--teal);">✓ ${esc(n.agent_id)}${n.count !== undefined ? ` (${n.count})` : (n.parsed_lines !== undefined ? ` (${n.parsed_lines}/${n.total_lines})` : '')}</span>`
+        : `<span style="color:var(--coral);">✕ ${esc(n.agent_id)}: ${esc(n.error || 'err')}</span>`
+      ).join(' • ');
+    }
+    function allOnlineLearnTargets() {
+      const agents = (snap && snap.cluster && snap.cluster.agents) || [];
+      return ['server'].concat(agents.filter((a) => a.status === 'online').map((a) => a.agent_id));
+    }
+    function syncLearnNodes() {
+      const sel = $('learnNodeSelect');
+      if (!sel || !snap) return;
+      const cur = sel.value || 'all';
+      const agents = (snap.cluster && snap.cluster.agents) || [];
+      const opts = [
+        '<option value="all">all (все ноды)</option>',
+        '<option value="server">server (центр)</option>'
+      ].concat(
+        agents.map((a) => `<option value="${esc(a.agent_id)}">${esc(a.agent_id)} (${esc(a.region || '')}${a.status === 'online' ? '' : ' • off'})</option>`)
+      );
+      sel.innerHTML = opts.join('');
+      if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    }
+    async function loadLearningData() {
+      syncLearnNodes();
+      const aid = learnNodeId();
+      try {
+        const [apRes, lwRes] = await Promise.all([
+          api('/api/v1/learning/allow-paths'),
+          api('/api/v1/learning/log-watches' + learnNodeQuery(aid))
+        ]);
+        const aps = apRes.allow_paths || [];
+        $('allowCountBadge').textContent = aps.length;
+        $('allowPathsList').innerHTML = aps.length ? aps.map((r, i) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid rgba(45,212,191,0.22);border-radius:10px;font-size:12px;">
+            <div class="mono" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span class="badge b-teal">${esc(r.method)}</span> ${esc(r.path_prefix)} <span class="dim">${r.exact ? 'exact' : 'prefix'}</span></div>
+            <button class="btn sm ghost" data-del-ap="${i}">✕</button>
+          </div>`).join('') : '<div class="dim" style="font-size:12px;">Пусто</div>';
+        $('allowPathsList').querySelectorAll('[data-del-ap]').forEach((b) => b.addEventListener('click', async () => {
+          const next = aps.filter((_, idx) => idx !== parseInt(b.dataset.delAp, 10));
+          try { await api('/api/v1/learning/allow-paths', { method: 'PUT', body: JSON.stringify(next) }); toast('Allowlist обновлён'); loadLearningData(); }
+          catch (e) { toast('Ошибка: ' + e.message); }
+        }));
+
+        const lws = lwRes.log_watches || [];
+        $('lwCountBadge').textContent = lws.length;
+        if ($('lwNodesSummary')) {
+          $('lwNodesSummary').innerHTML = lwRes.nodes ? fmtNodesStatusLine(lwRes.nodes) : `Нода: ${esc(aid)}`;
+        }
+        $('logWatchesList').innerHTML = lws.length ? lws.map((w) => {
+          const wAgent = w.agent_id || aid;
+          return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid rgba(148,163,184,0.18);border-radius:10px;font-size:12px;">
+            <div class="mono" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span class="badge b-low" style="font-size:10px;">${esc(wAgent)}</span> <span class="badge ${w.enabled ? 'b-teal' : 'b-low'}">${esc(w.format)}</span> <strong>${esc(w.name)}</strong> <span class="dim">${esc(w.path)} • порог ${w.strike_threshold}</span></div>
+            <button class="btn sm ghost" data-del-lw-agent="${esc(wAgent)}" data-del-lw-path="${esc(w.path)}" data-del-lw-name="${esc(w.name)}">✕</button>
+          </div>`;
+        }).join('') : '<div class="dim" style="font-size:12px;">Наблюдатели не настроены — добавьте Nginx access.log или /var/log/auth.log (SSH/SFTP).</div>';
+        $('logWatchesList').querySelectorAll('[data-del-lw-path]').forEach((b) => b.addEventListener('click', async () => {
+          const targetAgent = b.dataset.delLwAgent;
+          const targetPath = b.dataset.delLwPath;
+          const targetName = b.dataset.delLwName;
+          try {
+            const cur = (await api('/api/v1/learning/log-watches' + learnNodeQuery(targetAgent))).log_watches || [];
+            const next = cur.filter((w) => !(w.path === targetPath && w.name === targetName));
+            await api('/api/v1/learning/log-watches' + learnNodeQuery(targetAgent), { method: 'PUT', body: JSON.stringify(next) });
+            toast(`Удалён наблюдатель на ${targetAgent} (перезапустите сервис)`);
+            loadLearningData();
+          } catch (e) { toast('Ошибка: ' + e.message); }
+        }));
+      } catch (_) {}
+    }
+
+    document.querySelectorAll('[data-learn-hrs]').forEach((b) => b.addEventListener('click', async () => {
+      try {
+        await api('/api/v1/learning/mode', { method: 'POST', body: JSON.stringify({ enabled: true, duration_hours: parseInt(b.dataset.learnHrs, 10) || 24 }) });
+        toast(`Режим обучения включён на ${b.dataset.learnHrs} ч`);
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    }));
+    $('btnLearnOff').addEventListener('click', async () => {
+      try { await api('/api/v1/learning/mode', { method: 'POST', body: JSON.stringify({ enabled: false }) }); toast('Режим обучения выключен'); }
+      catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnAddAllow').addEventListener('click', async () => {
+      const p = $('apPath').value.trim();
+      if (!p || p === '/') { toast('Укажите путь (не корень /)'); return; }
+      try {
+        const cur = (await api('/api/v1/learning/allow-paths')).allow_paths || [];
+        cur.push({ id: 'allow-' + Date.now(), method: $('apMethod').value, path_prefix: p, exact: $('apExact').checked, note: 'Added via UI' });
+        await api('/api/v1/learning/allow-paths', { method: 'PUT', body: JSON.stringify(cur) });
+        $('apPath').value = '';
+        toast('Путь добавлен в allow_paths.json');
+        loadLearningData();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('calFormat').addEventListener('change', () => { $('calRegex').style.display = $('calFormat').value === 'custom' ? '' : 'none'; });
+    $('lwFormat').addEventListener('change', () => { $('lwRegex').style.display = $('lwFormat').value === 'custom' ? '' : 'none'; });
+    async function loadBruteforceCandidates() {
+      const minHits = Math.max(1, parseInt($('bfMinHits').value, 10) || 2);
+      try {
+        const r = await api('/api/v1/learning/bruteforce-candidates?min_hits=' + minHits);
+        const list = r.candidates || [];
+        $('bfCountBadge').textContent = list.length;
+        if (!list.length) {
+          $('bfList').innerHTML = `<div class="dim" style="font-size:12px;">Кандидатов с ≥ ${minHits} попытками в буфере событий нет (для глубокой проверки истории используйте калибровку по логам ниже).</div>`;
+          return;
+        }
+        $('bfList').innerHTML = list.map((c) => `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid ${c.already_blocked ? 'rgba(148,163,184,0.16)' : 'rgba(248,113,113,0.28)'};border-radius:10px;font-size:12px;">
+            <label style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;cursor:pointer;">
+              <input type="checkbox" data-bf-ip="${esc(c.ip)}" ${c.already_blocked ? 'disabled' : 'checked'} />
+              <div style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+                ${fmtNodeBadges(c.nodes)} <strong class="mono" style="color:${c.already_blocked ? 'var(--dim)' : 'var(--coral)'};">${esc(c.ip)}</strong>
+                <span class="mono">${c.hits} попыт.</span>
+                <span class="dim mono">[${esc((c.categories || []).join(', '))}]</span>
+                ${c.already_blocked ? '<span class="badge b-low">уже в бане</span>' : ''}
+                <span class="dim" style="margin-left:6px;">${esc(c.sample_details || '')}</span>
+              </div>
+            </label>
+          </div>`).join('');
+      } catch (e) {
+        $('bfList').textContent = 'Ошибка: ' + e.message;
+      }
+    }
+    $('btnLoadBf').addEventListener('click', loadBruteforceCandidates);
+    $('btnBanBf').addEventListener('click', async () => {
+      const targets = [...$('bfList').querySelectorAll('input[data-bf-ip]:checked')].map((el) => el.dataset.bfIp);
+      if (!targets.length) { toast('Не выбрано ни одного IP'); return; }
+      const dur = parseInt($('bfDur').value, 10) || 0;
+      try {
+        const r = await api('/api/v1/honeypot/block-batch', {
+          method: 'POST',
+          body: JSON.stringify({ targets, reason: 'confirmed_mass_bruteforce', duration_seconds: dur })
+        });
+        toast(`Забанено: ${(r.blocked || []).length}, пропущено (whitelist): ${(r.skipped_whitelisted || []).length}`);
+        loadBruteforceCandidates();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+
+    $('btnDiscoverLogs').addEventListener('click', async () => {
+      const p = $('calPath').value.trim() || '/var/log';
+      const aid = learnNodeId();
+      $('calOutput').textContent = `Поиск логов в ${p} (${aid === 'all' ? 'все онлайн-ноды' : aid})...`;
+      try {
+        const r = await api('/api/v1/learning/discover-logs', { method: 'POST', body: JSON.stringify({ path: p, agent_id: aid }) });
+        const files = r.files || [];
+        const nodesLine = r.nodes ? `<div class="mono" style="margin-bottom:6px;font-size:11px;">${fmtNodesStatusLine(r.nodes)}</div>` : '';
+        if (!files.length) { $('calOutput').innerHTML = `${nodesLine}<div>Распознанных логов не найдено в ${esc(p)} (${esc(aid)})</div>`; return; }
+        $('calOutput').innerHTML = `${nodesLine}<div class="mono" style="margin-bottom:8px;color:var(--teal);">[${esc(aid)}] Найдено файлов: ${files.length}</div>` +
+          files.map((f) => {
+            const fAgent = f.agent_id || aid;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;"><span class="mono"><span class="badge b-low" style="font-size:10px;">${esc(fAgent)}</span> <span class="badge b-teal">${esc(f.format)}</span> ${esc(f.path)} <span class="dim">${(f.size_bytes/1024).toFixed(0)} KB</span></span><button class="btn sm ghost" data-add-disc="${esc(f.path)}" data-add-fmt="${esc(f.format)}" data-add-agent="${esc(fAgent)}">+ В наблюдатели</button></div>`;
+          }).join('');
+        $('calOutput').querySelectorAll('[data-add-disc]').forEach((b) => b.addEventListener('click', async () => {
+          const targetAgent = b.dataset.addAgent;
+          try {
+            const cur = (await api('/api/v1/learning/log-watches' + learnNodeQuery(targetAgent))).log_watches || [];
+            const name = b.dataset.addFmt + '-' + b.dataset.addDisc.split('/').pop();
+            if (!cur.some((w) => w.path === b.dataset.addDisc)) {
+              cur.push({ enabled: true, name, path: b.dataset.addDisc, format: b.dataset.addFmt, strike_threshold: 3 });
+              await api('/api/v1/learning/log-watches' + learnNodeQuery(targetAgent), { method: 'PUT', body: JSON.stringify(cur) });
+              toast(`Добавлен наблюдатель на ${targetAgent}: ${name} (перезапустите сервис)`);
+              loadLearningData();
+            } else { toast(`Уже в списке наблюдателей на ${targetAgent}`); }
+          } catch (e) { toast('Ошибка: ' + e.message); }
+        }));
+      } catch (e) { $('calOutput').textContent = 'Ошибка: ' + e.message; }
+    });
+    $('btnRunCal').addEventListener('click', async () => {
+      const p = $('calPath').value.trim();
+      if (!p) return;
+      const aid = learnNodeId();
+      $('calOutput').textContent = `Сканирование лога (${aid === 'all' ? 'все онлайн-ноды' : aid}, read-only)...`;
+      try {
+        const r = await api('/api/v1/learning/calibrate', { method: 'POST', body: JSON.stringify({ path: p, format: $('calFormat').value, custom_regex: $('calRegex').value.trim(), max_lines: 100000, agent_id: aid }) });
+        const nodesLine = r.nodes ? `<div class="mono" style="margin-bottom:6px;font-size:11px;">${fmtNodesStatusLine(r.nodes)}</div>` : '';
+        const disc = (r.discovered_files || []).length > 1 ? `<div class="dim mono" style="margin-bottom:6px;">Файлов просканировано: ${r.discovered_files.length}</div>` : '';
+        const fps = (r.fp_candidates || []).slice(0, 12).map((f) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;"><span class="mono">${fmtNodeBadges(f.nodes)} <strong style="color:var(--sky);">${esc(f.sig_id)}</strong> ${esc(f.sample_path)} (${f.hit_count} hit, ${f.unique_ips} IP, 200 OK: ${f.status_200_count})</span><button class="btn sm ghost" data-cal-dis="${esc(f.sig_id)}" data-cal-path="${esc(f.sample_path)}">Исключить</button></div>`).join('');
+        const atkList = r.attack_candidates || [];
+        const atks = atkList.slice(0, 20).map((a) => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0;"><span class="mono">${fmtNodeBadges(a.nodes)} <strong>${esc(a.ip)}</strong> — ${esc(a.category)} (${a.count})</span><button class="btn sm ghost" data-cal-ban="${esc(a.ip)}" data-cal-cat="${esc(a.category)}">Бан</button></div>`).join('');
+        const atkBar = atkList.length ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 4px;"><strong>Топ атакующих:</strong><span class="dim" style="font-size:11px;">≥</span><input id="calBanMin" type="number" min="1" max="1000" value="5" class="input mono" style="width:68px;padding:2px 6px;" /><select id="calBanDur" class="input" style="width:110px;padding:2px 6px;"><option value="86400" selected>24 ч</option><option value="259200">72 ч</option><option value="604800">7 дн</option><option value="0">навсегда</option></select><button class="btn danger sm" id="btnCalBanAll">⚠ Забанить всех ≥ N</button></div>` : '';
+        $('calOutput').innerHTML = `${nodesLine}${disc}<div class="mono" style="margin-bottom:8px;color:var(--teal);">Строк: ${r.total_lines} • Распознано: ${r.parsed_lines} • 2xx: ${r.benign_2xx_lines} • 4xx: ${r.error_4xx_lines} • Auth fail/ok: ${r.auth_failed_lines}/${r.auth_ok_lines}</div>${fps ? `<div style="margin-bottom:8px;"><strong>Кандидаты в FP / исключения:</strong>${fps}</div>` : ''}${atkBar}${atks}`;
+        $('calOutput').querySelectorAll('[data-cal-dis]').forEach((b) => b.addEventListener('click', async () => {
+          try { await api('/api/v1/learning/not-an-attack', { method: 'POST', body: JSON.stringify({ sig_id: b.dataset.calDis, target: b.dataset.calPath, action: 'both', unban_ip: false, add_to_corpus: true }) }); toast('Исключено: ' + b.dataset.calDis); loadLearningData(); }
+          catch (e) { toast('Ошибка: ' + e.message); }
+        }));
+        $('calOutput').querySelectorAll('[data-cal-ban]').forEach((b) => b.addEventListener('click', async () => {
+          const dur = ($('calBanDur') && parseInt($('calBanDur').value, 10)) || 0;
+          try {
+            const res = await api('/api/v1/learning/confirm-attack', { method: 'POST', body: JSON.stringify({ ip: b.dataset.calBan, note: 'confirmed_bruteforce ' + b.dataset.calCat, duration_seconds: dur }) });
+            toast(`Забанен ${b.dataset.calBan} (banned=${res.banned})`);
+            b.disabled = true; b.textContent = 'В бане';
+          } catch (e) { toast('Ошибка: ' + e.message); }
+        }));
+        if ($('btnCalBanAll')) {
+          $('btnCalBanAll').addEventListener('click', async () => {
+            const minCnt = Math.max(1, parseInt($('calBanMin').value, 10) || 5);
+            const dur = parseInt($('calBanDur').value, 10) || 0;
+            const targets = [...new Set(atkList.filter((a) => a.count >= minCnt).map((a) => a.ip))];
+            if (!targets.length) { toast(`Нет IP с числом попыток ≥ ${minCnt}`); return; }
+            try {
+              const res = await api('/api/v1/honeypot/block-batch', { method: 'POST', body: JSON.stringify({ targets, reason: `confirmed_calibration_bruteforce (>=${minCnt})`, duration_seconds: dur }) });
+              toast(`Забанено: ${(res.blocked || []).length}, пропущено (whitelist): ${(res.skipped_whitelisted || []).length}`);
+              loadBruteforceCandidates();
+            } catch (e) { toast('Ошибка: ' + e.message); }
+          });
+        }
+      } catch (e) { $('calOutput').textContent = 'Ошибка: ' + e.message; }
+    });
+    $('btnAddWatch').addEventListener('click', async () => {
+      const name = $('lwName').value.trim();
+      const path = $('lwPath').value.trim();
+      if (!name || !path) { toast('Укажите имя и путь к логу'); return; }
+      const aid = learnNodeId();
+      const targets = aid === 'all' ? allOnlineLearnTargets() : [aid];
+      const entry = { enabled: true, name, path, format: $('lwFormat').value, custom_regex: $('lwRegex').value.trim(), strike_threshold: parseInt($('lwThreshold').value, 10) || 3 };
+      try {
+        let added = 0;
+        for (const t of targets) {
+          const cur = (await api('/api/v1/learning/log-watches' + learnNodeQuery(t))).log_watches || [];
+          if (!cur.some((w) => w.path === path && w.name === name)) {
+            cur.push(entry);
+            await api('/api/v1/learning/log-watches' + learnNodeQuery(t), { method: 'PUT', body: JSON.stringify(cur) });
+            added++;
+          }
+        }
+        $('lwName').value = ''; $('lwPath').value = '';
+        toast(`Добавлен наблюдатель на ${added} из ${targets.length} нод (перезапустите сервис)`);
+        loadLearningData();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('learnNodeSelect').addEventListener('change', loadLearningData);
+    document.querySelector('[data-screen="learning"]').addEventListener('click', () => { loadLearningData(); loadBruteforceCandidates(); });
+
+    let lastInstallSnippet = '';
+    async function loadClusterSettings() {
+      try {
+        const s = await api('/api/v1/cluster/settings');
+        $('clServerUrl').value = s.advertised_server_url || '';
+        $('clAgentPort').value = s.agent_listen_port || 9095;
+        $('clHbTimeout').value = s.heartbeat_timeout_secs || 30;
+        $('clUdpPort').value = s.default_udp_port ?? 51821;
+        $('clDefFw').checked = s.default_firewall !== false;
+        $('clDefSniffBan').checked = s.default_sniff_autoban !== false;
+        $('clTokBadge').className = 'badge mono ' + (s.agent_token_configured ? 'b-teal' : 'b-crit');
+        $('clTokBadge').textContent = s.agent_token_configured ? `token: ${s.agent_token_source || 'ok'}` : 'NO TOKEN';
+        $('clTokMask').textContent = s.agent_token_masked ? `текущий: ${s.agent_token_masked}` : 'не задан';
+        lastInstallSnippet = s.manual_install_snippet || '';
+        const bins = s.available_binaries || [];
+        $('clBinsInfo').textContent = bins.length
+          ? 'Доступные бинарники для SSH-деплоя: ' + bins.map((b) => `${b.arch} (${b.flavor})`).join(', ')
+          : 'Бинарники для SSH-деплоя не найдены (положите в /var/lib/attack-analyzer/agent-bins/)';
+        if (!$('sshServerUrl').value && s.advertised_server_url) {
+          $('sshServerUrl').value = s.advertised_server_url;
+        }
+        $('sshFw').checked = s.default_firewall !== false;
+        $('sshSniffBan').checked = s.default_sniff_autoban !== false;
+      } catch (e) {
+        $('clBinsInfo').textContent = 'Ошибка загрузки настроек: ' + e.message;
+      }
+    }
+    $('sshAuthMode').addEventListener('change', () => {
+      $('sshKeyWrap').style.display = $('sshAuthMode').value === 'key' ? '' : 'none';
+    });
+    $('btnGenClTok').addEventListener('click', async () => {
+      try {
+        const r = await api('/api/v1/cluster/settings/generate-token', { method: 'POST', body: JSON.stringify({ apply_immediately: false }) });
+        $('clAgentToken').value = r.token;
+        $('clAgentToken').type = 'text';
+        toast('Токен сгенерирован — нажмите «Сохранить настройки», чтобы применить');
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnSaveClSettings').addEventListener('click', async () => {
+      try {
+        const body = {
+          advertised_server_url: $('clServerUrl').value.trim(),
+          agent_listen_port: parseInt($('clAgentPort').value, 10) || 9095,
+          heartbeat_timeout_secs: parseInt($('clHbTimeout').value, 10) || 30,
+          default_udp_port: parseInt($('clUdpPort').value, 10) || 0,
+          default_firewall: $('clDefFw').checked,
+          default_sniff_autoban: $('clDefSniffBan').checked,
+        };
+        const tok = $('clAgentToken').value.trim();
+        if (tok) body.agent_token = tok;
+        const r = await api('/api/v1/cluster/settings', { method: 'PUT', body: JSON.stringify(body) });
+        $('clAgentToken').value = '';
+        $('clAgentToken').type = 'password';
+        lastInstallSnippet = r.manual_install_snippet || lastInstallSnippet;
+        toast('Настройки связи с агентами сохранены');
+        loadClusterSettings();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnCopyInstallCmd').addEventListener('click', async () => {
+      if (!lastInstallSnippet) { toast('Сначала заполните и сохраните настройки'); return; }
+      try {
+        await navigator.clipboard.writeText(lastInstallSnippet);
+        toast('Команда установки скопирована в буфер обмена');
+      } catch (_) {
+        $('sshDeployLog').textContent = lastInstallSnippet;
+        toast('Команда выведена в блок лога справа');
+      }
+    });
+    $('btnDeploySsh').addEventListener('click', async () => {
+      const host = $('sshHost').value.trim();
+      const agentId = $('sshAgentId').value.trim();
+      if (!host || !agentId) { toast('Укажите Host/IP и Agent ID'); return; }
+      const btn = $('btnDeploySsh');
+      btn.disabled = true;
+      $('sshDeployLog').textContent = `⏳ Развёртывание агента ${agentId} на ${host}...`;
+      try {
+        const r = await api('/api/v1/cluster/deploy-ssh', {
+          method: 'POST',
+          body: JSON.stringify({
+            host,
+            port: parseInt($('sshPort').value, 10) || 22,
+            user: $('sshUser').value.trim() || 'root',
+            agent_id: agentId,
+            region: $('sshRegion').value.trim(),
+            server_url: $('sshServerUrl').value.trim(),
+            auth_mode: $('sshAuthMode').value,
+            private_key: $('sshAuthMode').value === 'key' ? $('sshPrivKey').value : '',
+            firewall: $('sshFw').checked,
+            sniff_autoban: $('sshSniffBan').checked,
+          })
+        });
+        $('sshPrivKey').value = '';
+        const lines = (r.steps || []).map((st) => `${st.ok ? '✓' : '✕'} ${st.step}: ${st.detail}`);
+        $('sshDeployLog').innerHTML = `<div style="color:var(--teal);margin-bottom:4px;">Готово: ${esc(r.agent_id)} (${esc(r.remote_arch)})</div>` + lines.map((l) => `<div>${esc(l)}</div>`).join('');
+        toast(`Агент ${r.agent_id} развёрнут и запущен`);
+      } catch (e) {
+        $('sshDeployLog').textContent = 'Ошибка деплоя: ' + e.message;
+        toast('Ошибка деплоя: ' + e.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    document.querySelector('[data-screen="cluster"]').addEventListener('click', () => { loadClusterSettings(); loadFnmSettings(); });
+    async function loadFnmSettings() {
+      try {
+        const s = await api('/api/v1/integrations/fastnetmon/settings');
+        $('fnmModeSel').value = s.mode || 'signal_only';
+        $('fnmPrefixes').value = (s.protected_prefixes || []).join(', ');
+        $('fnmMaxBans').value = s.max_bans_per_min || 60;
+      } catch (_) {}
+    }
+    $('btnSaveFnm').addEventListener('click', async () => {
+      try {
+        const prefixes = $('fnmPrefixes').value.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+        await api('/api/v1/integrations/fastnetmon/settings', {
+          method: 'PUT',
+          body: JSON.stringify({
+            mode: $('fnmModeSel').value,
+            protected_prefixes: prefixes,
+            max_bans_per_min: parseInt($('fnmMaxBans').value, 10) || 60,
+          })
+        });
+        toast('Настройки FastNetMon сохранены');
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+
+    $('btnApplyBatch').addEventListener('click', async () => {
+      const targets = $('batchInput').value.split(/[\r\n,]+/).map((s) => s.trim()).filter(Boolean);
+      if (!targets.length) return;
+      try {
+        const r = await api('/api/v1/honeypot/block-batch', { method: 'POST', body: JSON.stringify({ targets, reason: $('batchReason').value, duration_seconds: parseInt($('batchDur').value, 10) || 0 }) });
+        $('batchInput').value = '';
+        toast(`Забанено: ${r.blocked.length}, Whitelist skip: ${r.skipped_whitelisted.length}, Ошибок: ${r.invalid.length}`);
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+
+    $('btnClearEvents').addEventListener('click', async () => {
+      try { await api('/api/v1/honeypot/clear', { method: 'POST' }); toast('Лента очищена'); } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+
+    document.querySelectorAll('[data-sim]').forEach((b) => b.addEventListener('click', async () => {
+      try { await api('/api/v1/honeypot/simulate', { method: 'POST', body: JSON.stringify({ scenario: b.dataset.sim }) }); toast('Симуляция отправлена: ' + b.dataset.sim); }
+      catch (e) { toast('Ошибка: ' + e.message); }
+    }));
+
+    document.querySelectorAll('[data-pg]').forEach((b) => b.addEventListener('click', () => {
+      $('pgInput').value = b.dataset.pg.replace(/\\n/g, '\n');
+      runPg();
+    }));
+    async function runPg() {
+      try {
+        const r = await api('/api/v1/sigdb/test', { method: 'POST', body: JSON.stringify({ raw: $('pgInput').value }) });
+        if (r.matched) {
+          $('pgResult').innerHTML = `<span class="badge b-crit">MATCH</span> ${r.in_cisa_kev ? '<span class="badge b-kev">CISA KEV</span>' : ''} <strong class="mono" style="color:var(--sky);">${esc(r.sig_id)}</strong> ${esc(r.name)} • Stage: <span class="mono">${esc(r.stage)}</span> • Latency: <strong class="mono" style="color:var(--teal);">${r.latency_us} µs</strong>`;
+        } else {
+          $('pgResult').innerHTML = `<span class="badge b-teal">CLEAN</span> Совпадений среди ${r.active_rules} правил не найдено • Latency: <strong class="mono" style="color:var(--teal);">${r.latency_us} µs</strong>`;
+        }
+      } catch (e) { $('pgResult').textContent = 'Ошибка: ' + e.message; }
+    }
+    $('btnPgRun').addEventListener('click', runPg);
+
+    async function saveConfig() {
+      try {
+        const botTok = $('cfgBotToken').value.trim();
+        const digestMin = Math.max(1, Math.min(1440, parseInt($('cfgTgDigestMin').value, 10) || 60));
+        const payload = {
+          enabled: $('cfgEnabled').checked,
+          udp_mimic_mode: $('cfgMimic').value,
+          web_traps_enabled: $('cfgWebTraps').checked,
+          tarpit_delay_ms: parseInt($('cfgTarpit').value, 10) || 0,
+          auto_block: $('cfgAutoBlock').checked,
+          block_threshold: parseInt($('cfgThreshold').value, 10) || 3,
+          block_duration_seconds: parseInt($('cfgDur').value, 10) || 0,
+          telegram_alerts: $('cfgTg').checked,
+          honeytoken_logins: $('cfgTokens').value.split(',').map((s) => s.trim()).filter(Boolean),
+          admin_chat_id: $('cfgChatId').value.trim(),
+          telegram_api_base: $('cfgTgApiBase').value.trim(),
+          telegram_policy: {
+            critical: $('cfgPolCrit').value,
+            high: $('cfgPolHigh').value,
+            medium: $('cfgPolMed').value,
+            low: $('cfgPolLow').value,
+            scanners: $('cfgPolScanners').value,
+            exploits: $('cfgPolExploits').value,
+            bruteforce: $('cfgPolBrute').value,
+            dropped_by_nft: $('cfgPolDropped').value,
+            digest_interval_minutes: digestMin,
+            ignore_already_blocked: $('cfgPolDropped').value === 'off'
+          },
+          trusted_ips: $('cfgTrusted').value.split(',').map((s) => s.trim()).filter(Boolean),
+          update_trusted_ips: true
+        };
+        if (botTok) payload.telegram_bot_token = botTok;
+        await api('/api/v1/honeypot/config', {
+          method: 'PUT',
+          body: JSON.stringify(payload)
+        });
+        $('cfgBotToken').value = '';
+        toast('Конфигурация и политика уведомлений сохранены');
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    }
+    $('btnSaveCfg').addEventListener('click', saveConfig);
+    $('btnSavePolicy').addEventListener('click', saveConfig);
+    $('btnFlushDigest').addEventListener('click', async () => {
+      try {
+        const r = await api('/api/v1/telegram/digest/flush', { method: 'POST' });
+        if (r.sent) {
+          toast(`Дайджест отправлен (${r.events} соб., ${r.buckets} кат., ${r.via})`);
+        } else if (r.via === 'empty') {
+          toast('Очередь дайджеста пуста');
+        } else {
+          toast('Ошибка дайджеста: ' + (r.error || r.via));
+        }
+      } catch (e) { toast('Ошибка дайджеста: ' + e.message); }
+    });
+    $('btnTestTg').addEventListener('click', async () => {
+      try {
+        const r = await api('/api/v1/telegram/test', {
+          method: 'POST',
+          body: JSON.stringify({
+            api_base: $('cfgTgApiBase').value.trim(),
+            bot_token: $('cfgBotToken').value.trim(),
+            chat_id: $('cfgChatId').value.trim()
+          })
+        });
+        toast(`Тест отправлен (${r.via || 'ok'}, chat_id=${r.chat_id})`);
+      } catch (e) { toast('Ошибка Telegram: ' + e.message); }
+    });
+
+    async function loadBundleMeta() {
+      try {
+        const b = await api('/api/v1/sigdb/bundle');
+        const m = b.manifest || null;
+        const enc = m ? `${m.encoding} ${(m.compressed_size / 1024).toFixed(0)} KB` : 'raw';
+        const sha = m && m.sha256 ? m.sha256.slice(0, 12) + '…' : '—';
+        const sig = m && m.ed25519_sig ? '<span class="badge b-teal">Ed25519 OK</span>' : (b.signed_mode ? '<span class="badge b-med">Signing On</span>' : '<span class="badge b-low">Unsigned</span>');
+        const delta = m ? `+${m.delta_added || 0} / -${m.delta_removed || 0}` : '—';
+        const q = m && m.quarantined_count ? `<span class="badge b-high">FP quarantine: ${m.quarantined_count}</span>` : '';
+        const canary = m && !m.canary_promoted && (m.canary_agents || []).length > 0;
+        $('btnBundlePromote').style.display = canary ? '' : 'none';
+        $('btnBundleRollback').disabled = !b.has_prev;
+        $('bundleMetaLine').innerHTML = `<span>ver: <strong style="color:var(--sky);">${esc(b.bundle_version)}</strong></span><span>sha256: ${esc(sha)}</span><span>${esc(enc)}</span><span>delta: ${esc(delta)}</span><span>overrides: ${b.overrides_count || 0}</span>${sig}${q}${canary ? `<span class="badge b-high">Canary: ${esc(m.canary_agents.join(','))}</span>` : ''}`;
+        $('feedsDirLabel').textContent = b.feeds_dir ? `(${b.feeds_dir})` : '';
+        const ti = b.threat_intel || {};
+        $('threatIntelLine').textContent = `Threat Intel: Feodo C2 = ${ti.feodo_ips || 0} IP • Spamhaus DROP = ${ti.spamhaus_cidrs || 0} CIDR • Neo23x0 C2 (только audit) = ${ti.neo23x0_c2_audit_ips || 0} IP`;
+        const sources = b.feed_sources || [];
+        $('feedSourcesList').innerHTML = sources.map((s) => {
+          const sz = !s.exists ? 'не скачан' : (s.size_bytes >= 1048576 ? (s.size_bytes / 1048576).toFixed(1) + ' MB' : (s.size_bytes / 1024).toFixed(0) + ' KB');
+          const upd = s.updated_at ? fmtDateTime(s.updated_at) : '—';
+          const et = s.etag ? `ETag ${esc(s.etag.slice(0, 14))}` : 'без ETag';
+          return `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.10);">
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><span class="badge ${s.enabled ? 'b-teal' : 'b-low'}">${s.enabled ? 'ON' : 'OFF'}</span><strong>${esc(s.name)}</strong><span class="badge b-med">${esc(s.kind)}</span></div>
+              <div class="mono muted" style="font-size:11px;overflow-wrap:anywhere;margin-top:2px;">${esc(s.url)}</div>
+            </div>
+            <div class="mono muted" style="font-size:11px;text-align:right;white-space:nowrap;">${esc(sz)} • ${esc(upd)}<div class="dim">${et}</div></div>
+          </div>`;
+        }).join('') || '<div class="muted">Нет настроенных источников</div>';
+      } catch (_) {}
+    }
+    $('btnApplyThreatIntel').addEventListener('click', async () => {
+      try {
+        const r = await api('/api/v1/feeds/apply-threat-intel', { method: 'POST' });
+        toast(`Применено (48ч): Feodo=${r.feodo_blocked} IP, Spamhaus=${r.spamhaus_blocked} CIDR, Whitelist skip=${r.skipped_whitelist}`);
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnFeedsEditToggle').addEventListener('click', async () => {
+      const box = $('feedsEditBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        try { const r = await api('/api/v1/sigdb/feeds'); $('feedsJson').value = JSON.stringify(r.sources || [], null, 2); }
+        catch (e) { toast('Ошибка: ' + e.message); }
+      }
+    });
+    $('btnSaveFeeds').addEventListener('click', async () => {
+      try {
+        const list = JSON.parse($('feedsJson').value);
+        await api('/api/v1/sigdb/feeds', { method: 'PUT', body: JSON.stringify(list) });
+        toast('Источники feeds.json сохранены');
+        loadBundleMeta();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnBundleReload').addEventListener('click', async () => {
+      try { const r = await api('/api/v1/sigdb/reload', { method: 'POST' }); toast(`Бандл перезагружен: ${r.bundle_version} (${r.active_rules} правил)`); loadBundleMeta(); loadSigRules(); }
+      catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnBundleRollback').addEventListener('click', async () => {
+      try { const r = await api('/api/v1/sigdb/rollback', { method: 'POST' }); toast(`Откат выполнен: ${r.manifest.version} (${r.active_rules} правил)`); loadBundleMeta(); loadSigRules(); }
+      catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnBundlePromote').addEventListener('click', async () => {
+      try { await api('/api/v1/sigdb/promote', { method: 'POST' }); toast('Бандл промоучен на все ноды кластера'); loadBundleMeta(); }
+      catch (e) { toast('Ошибка: ' + e.message); }
+    });
+    $('btnBundleUpdate').addEventListener('click', async () => {
+      const btn = $('btnBundleUpdate');
+      btn.disabled = true; btn.textContent = '⏳ Загрузка...';
+      try {
+        const r = await api('/api/v1/sigdb/update', { method: 'POST', body: JSON.stringify({}) });
+        toast(`Обновлено: ${r.manifest.version} (+${r.manifest.delta_added}/-${r.manifest.delta_removed}, q=${r.manifest.quarantined_count})`);
+        loadBundleMeta(); loadSigRules();
+      } catch (e) { toast('Ошибка обновления: ' + e.message); }
+      finally { btn.disabled = false; btn.textContent = '⬇ Обновить фиды'; }
+    });
+    $('btnOverridesToggle').addEventListener('click', async () => {
+      const box = $('overridesBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        try { const r = await api('/api/v1/sigdb/overrides'); $('overridesJson').value = JSON.stringify(r.overrides || [], null, 2); }
+        catch (e) { toast('Ошибка: ' + e.message); }
+      }
+    });
+    $('btnSaveOverrides').addEventListener('click', async () => {
+      try {
+        const list = JSON.parse($('overridesJson').value);
+        const r = await api('/api/v1/sigdb/overrides', { method: 'PUT', body: JSON.stringify(list) });
+        toast(`Overrides сохранены (${r.overrides_count}) → ${r.bundle_version}`);
+        loadBundleMeta(); loadSigRules();
+      } catch (e) { toast('Ошибка: ' + e.message); }
+    });
+
+    ['termSearch', 'termSev'].forEach((id) => $(id).addEventListener('input', renderTerminal));
+    $('banSearch').addEventListener('input', renderBans);
+    let sigTimer = null;
+    ['sigSearch', 'sigSource'].forEach((id) => $(id).addEventListener('input', () => {
+      clearTimeout(sigTimer);
+      sigTimer = setTimeout(loadSigRules, 150);
+    }));
+
+    enterApp();
+  </script>
+</body>
+</html>

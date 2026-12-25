@@ -1,0 +1,22 @@
+[Unit]
+Description=OBWG Standalone Attack Analyzer (Pure Rust — Honeypot, CVE & DPI Threat Engine)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/obwg-attack-analyzer
+ExecStart=/opt/obwg-attack-analyzer/attack-analyzer \
+  --http 127.0.0.1:9095 \
+  --state /var/lib/attack-analyzer/state.json \
+  --firewall \
+  --fw-chain ATTACK_ANALYZER \
+  --fw-table attack_analyzer
+EnvironmentFile=-/etc/default/attack-analyzer
+Restart=always
+RestartSec=3
+LimitNOFILE=65536
+NoNewPrivileges=false
+
+[Install]
+WantedBy=multi-user.target

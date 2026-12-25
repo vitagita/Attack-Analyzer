@@ -1,0 +1,14 @@
+# FastNetMon example config fragment for 100-400 Gbps carrier deployments
+# DO NOT mirror raw 100-400 Gbps transit packets to Attack Analyzer!
+# FastNetMon stays in charge of L3/L4 flood mitigation (sFlow/IPFIX + BGP RTBH/FlowSpec).
+
+# Sampling recommended on carrier routers: 1:1000 - 1:4096
+enable_connection_tracking = off
+
+# Call our lightweight POSIX sh notifier ONLY on state transitions (ban/unban/attack_details)
+notify_script_path = /usr/local/bin/notify_attack_analyzer.sh
+notify_script_pass_details = no
+
+# Credentials file (/etc/attack-analyzer-fnm.env, chmod 0600):
+#   ATTACK_ANALYZER_FNM_URL=http://10.0.0.1:777/api/v1/integrations/fastnetmon/webhook
+#   ATTACK_ANALYZER_FNM_WEBHOOK_TOKEN=<YOUR_FNM_WEBHOOK_TOKEN>

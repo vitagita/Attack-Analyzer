@@ -1,0 +1,11 @@
+[Unit]
+Description=OBWG Attack Analyzer — Pure Rust CVE/Signature Feed Updater
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+EnvironmentFile=/etc/attack-analyzer.env
+ExecStart=/usr/local/bin/attack-analyzer --fetch-feeds --feeds-dir /var/lib/attack-analyzer/feeds --bundle-dir /var/lib/attack-analyzer
+ExecStartPost=/bin/sh -c 'TOK=$(grep "^ATTACK_ANALYZER_TOKEN=" /etc/attack-analyzer.env | cut -d= -f2-); curl -sf --noproxy "*" -X POST -H "Authorization: Bearer $TOK" http://127.0.0.1:777/api/v1/sigdb/reload >/dev/null || true'
