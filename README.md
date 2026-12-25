@@ -12,7 +12,7 @@
 - **Самодообучение и анализ логов сервисов (`005`):** обратная связь в 1 клик (**«✓ Не атака»** / **«⚠ Подтвердить атаку»**), пользовательский `allow_paths.json` (с anti-evasion защитой), `clean_corpus.json` в FP Safety Gate, встроенный Pure Rust `tail -F` наблюдатель логов (`nginx`/`angie`, `sshd_sftp` с 15m окном доверия, `custom` на линейном `regex-automata`), dry-run калибровка `--learn-log` и режим `Learning Mode` (24–72 ч).
 - **Fail-open HTTPS (`:443`) mirror для Nginx/Angie:** `POST /api/v1/inspect` (`204 No Content`, таймауты `50ms/100ms`, тело до `64 КБ`).
 - **Защита от Smokescreen DDoS:** выделенный защищённый буфер `critical_incidents` и приоритетный Telegram-канал (`biased;`).
-- **Ненарушаемый Whitelist:** `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `203.0.113.0/24`, пользовательские `whitelist_cidrs`, `trusted_ips` и IP всех агентов.
+- **Ненарушаемый Whitelist:** встроенно защищены `127.0.0.0/8`, `::1`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, а также пользовательские `whitelist_cidrs`, `trusted_ips` и IP всех агентов. Подсети документации `203.0.113.0/24` и `198.51.100.0/24` являются примерами тестовых/операторских адресов и защищены только после добавления в `ATTACK_ANALYZER_WHITELIST` или `whitelist_cidrs`.
 - **Liquid Stealth SOC v2 UI (`web/index.html`):** живая топология 5 нод, equirectangular карта мира, Live Terminal с бейджами `NFT DROP` / `BANNED` / `AUDIT`, счётчики `NFT drops` на KPI и карточках агентов, управление фидами/бандлом, карточка политики Telegram-уведомлений, пакетный бан IP/CIDR, SIMD Playground и SSE real-time.
 
 ## Документация
