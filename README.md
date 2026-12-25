@@ -17,6 +17,7 @@
 
 ## Документация
 
+- **[Wiki](wiki/Home.md)** — карта руководств по установке, конфигурации, кластеру, API и эксплуатации
 - **[docs/architecture.md](docs/architecture.md)** — архитектура, Mermaid-диаграммы, боевая топология 5 узлов, инварианты, модули и производительность
 - **[docs/tech-stack.md](docs/tech-stack.md)** — стек, зависимости `Cargo.toml`, кросс-сборка `musl` и матрица совместимости ОС
 - **[docs/protocols.md](docs/protocols.md)** — полный контракт REST/SSE API (22 эндпоинта), кластерный протокол, Nginx mirror, `AF_PACKET`, `nftables`, форматы файлов и `ENV`
