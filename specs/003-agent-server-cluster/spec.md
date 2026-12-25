@@ -80,7 +80,7 @@
   - `edge-02` (`REGION_B`, `192.0.2.20` / `10.0.0.11`)
   - `edge-03` (`REGION_C`, `192.0.2.30` / `10.0.0.12`)
 - Индивидуальная авторизация кластера по `ATTACK_ANALYZER_AGENT_TOKEN` (`subtle::ConstantTimeEq`), мгновенный отзыв агента (`DELETE /api/v1/cluster/agents/{id}`).
-- Anti-Poisoning при приёме банов от агентов: отклонение Whitelist (`203.0.113.0/24`, RFC1918, `trusted_ips`) и IP любых зарегистрированных агентов.
+- Anti-Poisoning при приёме банов от агентов: отклонение встроенного Whitelist (loopback/RFC1918), настроенных `whitelist_cidrs`, `trusted_ips` и IP любых зарегистрированных агентов.
 - Кольцевой журнал дельт (`MAX_DELTA_LOG = 10 000`), pull-синхронизация `GET /api/v1/cluster/bans/delta?since_seq=N` с поддержкой `full_sync`.
 - Защита постоянных банов (`permanent: true`) и более длинных `expires_at` от перезаписи временными банами; автоматическая публикация `record_ban_delta` при серверном автобане по страйкам.
 - **Фактические эндпоинты:** `POST /api/v1/cluster/heartbeat` (с пер-агентными `nft_drop_packets`, `nft_drop_bytes`, `local_blocked_drops`), `POST /api/v1/cluster/reports`, `GET /api/v1/cluster/bans/delta`, `GET /api/v1/cluster/bundle/manifest`, `GET /api/v1/cluster/bundle/download`, `POST /api/v1/cluster/telegram/relay`, `GET /api/v1/cluster/agents`, `DELETE /api/v1/cluster/agents/{id}`.
@@ -109,7 +109,7 @@
   - `GET /api/v1/cluster/bundle/manifest` и `GET /api/v1/cluster/bundle/download` — раздача подписанного бандла сигнатур;
   - `GET/POST/DELETE /api/v1/cluster/agents` — управление реестром агентов (админский Bearer).
 - **FR-004**: Агент MUST сохранять локальный кэш глобальных банов и бандла сигнатур на диске и продолжать 100% автономную работу при недоступности Центра.
-- **FR-005**: Центр MUST проверять все входящие от агентов баны против глобального Whitelist (включая `203.0.113.0/24`, RFC1918 и IP всех активных агентов) и поддерживать политики распространения per-agent: `propagate_all`, `propagate_critical`, `local_only`.
+- **FR-005**: Центр MUST проверять все входящие от агентов баны против глобального Whitelist (встроенный loopback/RFC1918, настроенные `whitelist_cidrs`, `trusted_ips` и IP всех активных агентов) и поддерживать политики распространения per-agent: `propagate_all`, `propagate_critical`, `local_only`.
 - **FR-006**: Центр MUST выполнять кросс-нодовую корреляцию страйков (суммирование по `source_ip` с разных агентов в скользящем окне `5m`) и выпускать глобальный бан при превышении кластерного порога.
 - **FR-007**: Центр MUST дедуплицировать Telegram-алерты по кластеру (одна и та же атака/IP на 5 нодах не вызывает 5 одинаковых сообщений).
 
