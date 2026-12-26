@@ -1405,7 +1405,8 @@
         : `Обычный режим защиты • Allow paths: ${lm.allow_paths_count || 0}`;
       // Global UNDER_ATTACK banner & FastNetMon live card
       const fnm = snap.fastnetmon || {};
-      const uaNodes = ((snap.cluster && snap.cluster.agents) || []).filter((a) => a.under_attack);
+      const allAgents = (snap.cluster && snap.cluster.agents) || [];
+      const uaNodes = allAgents.filter((a) => a.under_attack);
       const bannerParts = [];
       if (fnm.under_attack) {
         const w = fnm.wave || {};
@@ -1430,7 +1431,7 @@
         $('fnmSkipWl').textContent = fnm.skipped_whitelist || 0;
         $('fnmSkipRl').textContent = fnm.skipped_ratelimit || 0;
         const w = fnm.wave || {};
-        const waveNodes = agents.filter((a) => a.wave && a.wave.peak_pps > 0);
+        const waveNodes = allAgents.filter((a) => a.wave && a.wave.peak_pps > 0);
         const topWave = waveNodes.sort((x, y) => ((y.wave.peak_pps || 0) - (x.wave.peak_pps || 0)))[0];
         $('fnmWaveLine').textContent = w.last_seen
           ? `Последняя волна: ${w.last_action || '-'} • ${w.last_attack_type || 'ddos'} • IP: ${w.last_ip || '-'} • ${(w.last_pps || 0).toLocaleString('en-US')} pps / ${w.last_gbps || 0} Gbps • via ${w.last_origin_agent_id || 'direct'} (${fmtDateTime(w.last_seen)})`
