@@ -1,5 +1,7 @@
 # Telegram notifications
 
+**Languages:** **English** · [Русский](RU-Telegram) · [中文](ZH-CN-Telegram) · [Español](ES-Telegram) · [Français](FR-Telegram) · [Deutsch](DE-Telegram) · [Português](PT-BR-Telegram) · [العربية](AR-Telegram) · [हिन्दी](HI-Telegram) · [日本語](JA-Telegram) · [한국어](KO-Telegram)
+
 Telegram delivery supports direct Bot API calls, cluster relay, route-specific policies, and hourly digests.
 
 ## Direct configuration

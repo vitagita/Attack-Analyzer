@@ -1,5 +1,7 @@
 # FastNetMon integration
 
+**Languages:** **English** · [Русский](RU-FastNetMon) · [中文](ZH-CN-FastNetMon) · [Español](ES-FastNetMon) · [Français](FR-FastNetMon) · [Deutsch](DE-FastNetMon) · [Português](PT-BR-FastNetMon) · [العربية](AR-FastNetMon) · [हिन्दी](HI-FastNetMon) · [日本語](JA-FastNetMon) · [한국어](KO-FastNetMon)
+
 The carrier integration accepts FastNetMon Community and Advanced signals and applies operator-owned bans or signal-only handling.
 
 See [the detailed integration guide](../docs/fastnetmon-integration.md).

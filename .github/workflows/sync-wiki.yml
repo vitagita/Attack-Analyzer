@@ -1,0 +1,62 @@
+name: Sync Wiki
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "wiki/**"
+      - ".github/workflows/sync-wiki.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Check Wiki repository availability
+        id: check_wiki
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git ls-remote "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.wiki.git" >/dev/null 2>&1; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::GitHub Wiki is not initialized yet. Enable Wikis in Settings -> Features -> Wikis and create the first page once at https://github.com/${{ github.repository }}/wiki"
+          fi
+
+      - name: Publish wiki pages
+        if: steps.check_wiki.outputs.ready == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          WIKI_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.wiki.git"
+          git clone "$WIKI_URL" wiki-remote
+          find wiki-remote -maxdepth 1 -type f -name '*.md' -delete
+          cp wiki/*.md wiki-remote/
+
+          # Rewrite repo-relative links (../docs/..., ../.env.example, etc.) to GitHub blob URLs
+          for f in wiki-remote/*.md; do
+            sed -i \
+              -e 's|(\.\./docs/|(https://github.com/${{ github.repository }}/blob/main/docs/|g' \
+              -e 's|(\.\./specs/|(https://github.com/${{ github.repository }}/blob/main/specs/|g' \
+              -e 's|(\.\./\([^)]*\))|(https://github.com/${{ github.repository }}/blob/main/\1)|g' \
+              "$f"
+          done
+
+          cd wiki-remote
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki is already up to date."
+          else
+            git commit -m "docs: sync multilingual wiki from main (${GITHUB_SHA::7})"
+            git push origin HEAD
+          fi

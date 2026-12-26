@@ -11,3 +11,17 @@
 - [FastNetMon](FastNetMon)
 - [Troubleshooting](Troubleshooting)
 - [Development](Development)
+
+---
+**Languages**
+- [English](Home)
+- [Русский](RU-Home)
+- [中文](ZH-CN-Home)
+- [Español](ES-Home)
+- [Français](FR-Home)
+- [Deutsch](DE-Home)
+- [Português](PT-BR-Home)
+- [العربية](AR-Home)
+- [हिन्दी](HI-Home)
+- [日本語](JA-Home)
+- [한국어](KO-Home)

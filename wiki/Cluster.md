@@ -1,5 +1,7 @@
 # Cluster operation
 
+**Languages:** **English** · [Русский](RU-Cluster) · [中文](ZH-CN-Cluster) · [Español](ES-Cluster) · [Français](FR-Cluster) · [Deutsch](DE-Cluster) · [Português](PT-BR-Cluster) · [العربية](AR-Cluster) · [हिन्दी](HI-Cluster) · [日本語](JA-Cluster) · [한국어](KO-Cluster)
+
 A cluster has one central server and one or more local-first edge agents.
 
 ```mermaid

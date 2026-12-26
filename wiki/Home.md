@@ -1,5 +1,7 @@
 # OBWG Attack Analyzer Wiki
 
+**Languages:** **English** · [Русский](RU-Home) · [中文](ZH-CN-Home) · [Español](ES-Home) · [Français](FR-Home) · [Deutsch](DE-Home) · [Português](PT-BR-Home) · [العربية](AR-Home) · [हिन्दी](HI-Home) · [日本語](JA-Home) · [한국어](KO-Home)
+
 OBWG Attack Analyzer is an autonomous, high-performance network attack analyzer written in Pure Rust. It has no Python runtime dependency and can operate as a standalone node, a central server, or an edge agent.
 
 ## Documentation map

@@ -1,5 +1,7 @@
 # Development
 
+**Languages:** **English** · [Русский](RU-Development) · [中文](ZH-CN-Development) · [Español](ES-Development) · [Français](FR-Development) · [Deutsch](DE-Development) · [Português](PT-BR-Development) · [العربية](AR-Development) · [हिन्दी](HI-Development) · [日本語](JA-Development) · [한국어](KO-Development)
+
 ## Requirements
 
 - Rust 2021 toolchain

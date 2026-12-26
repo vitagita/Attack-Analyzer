@@ -1,5 +1,7 @@
 # Configuration
 
+**Languages:** **English** · [Русский](RU-Configuration) · [中文](ZH-CN-Configuration) · [Español](ES-Configuration) · [Français](FR-Configuration) · [Deutsch](DE-Configuration) · [Português](PT-BR-Configuration) · [العربية](AR-Configuration) · [हिन्दी](HI-Configuration) · [日本語](JA-Configuration) · [한국어](KO-Configuration)
+
 Configuration comes from CLI options and `ATTACK_ANALYZER_*` environment variables. CLI values and environment variables are parsed by `clap`; persistent state is stored separately in `state.json`.
 
 Use `.env.example` as the secret-free configuration template:

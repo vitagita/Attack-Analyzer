@@ -1,5 +1,7 @@
 # Sensor and firewall
 
+**Languages:** **English** · [Русский](RU-Sensor-and-Firewall) · [中文](ZH-CN-Sensor-and-Firewall) · [Español](ES-Sensor-and-Firewall) · [Français](FR-Sensor-and-Firewall) · [Deutsch](DE-Sensor-and-Firewall) · [Português](PT-BR-Sensor-and-Firewall) · [العربية](AR-Sensor-and-Firewall) · [हिन्दी](HI-Sensor-and-Firewall) · [日本語](JA-Sensor-and-Firewall) · [한국어](KO-Sensor-and-Firewall)
+
 ## AF_PACKET sensor
 
 The passive sensor on Linux uses `SOCK_RAW` and `ETH_P_ALL`. It can parse Ethernet II, VLAN, and raw L3 IPv4/IPv6 frames.

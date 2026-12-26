@@ -1,5 +1,7 @@
 # Signature database
 
+**Languages:** **English** · [Русский](RU-Signature-Database) · [中文](ZH-CN-Signature-Database) · [Español](ES-Signature-Database) · [Français](FR-Signature-Database) · [Deutsch](DE-Signature-Database) · [Português](PT-BR-Signature-Database) · [العربية](AR-Signature-Database) · [हिन्दी](HI-Signature-Database) · [日本語](JA-Signature-Database) · [한국어](KO-Signature-Database)
+
 The compiled signature database combines curated rules, imported threat feeds, and extra threat intelligence. The engine uses SIMD multiple-pattern matching for a fast first stage and linear regex verification for final validation.
 
 ## Feed sources

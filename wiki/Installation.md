@@ -1,5 +1,7 @@
 # Installation
 
+**Languages:** **English** · [Русский](RU-Installation) · [中文](ZH-CN-Installation) · [Español](ES-Installation) · [Français](FR-Installation) · [Deutsch](DE-Installation) · [Português](PT-BR-Installation) · [العربية](AR-Installation) · [हिन्दी](HI-Installation) · [日本語](JA-Installation) · [한국어](KO-Installation)
+
 ## Requirements
 
 - Linux or a supported Unix-like operating system
