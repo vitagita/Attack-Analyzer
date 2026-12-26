@@ -54,6 +54,8 @@ pub struct AgentRecord {
     pub current_pps: u64,
     #[serde(default)]
     pub peak_pps: u64,
+    #[serde(default)]
+    pub wave: Option<crate::analyzer::smokescreen::FloodWaveSummary>,
     pub revoked: bool,
     pub status: String,
 }
@@ -94,6 +96,8 @@ pub struct HeartbeatReq {
     pub current_pps: u64,
     #[serde(default)]
     pub peak_pps: u64,
+    #[serde(default)]
+    pub wave: Option<crate::analyzer::smokescreen::FloodWaveSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -281,6 +285,7 @@ impl ClusterState {
                 under_attack: req.under_attack,
                 current_pps: req.current_pps,
                 peak_pps: req.peak_pps,
+                wave: req.wave.clone(),
                 revoked: false,
                 status: "online".into(),
             });
@@ -301,6 +306,9 @@ impl ClusterState {
         rec.under_attack = req.under_attack;
         rec.current_pps = req.current_pps;
         rec.peak_pps = req.peak_pps;
+        if req.wave.is_some() {
+            rec.wave = req.wave.clone();
+        }
         rec.last_seen = now;
         rec.status = if rec.revoked {
             "revoked".into()
@@ -820,6 +828,7 @@ pub fn spawn_agent_loop(engine: Arc<Engine>, cfg: AgentConfig) {
                     .as_ref()
                     .map(|f| f.is_external_under_attack())
                     .unwrap_or(false);
+                let wave = cfg.sniffer.as_ref().map(|h| h.wave_summary());
                 let hb = HeartbeatReq {
                     agent_id: cfg.agent_id.clone(),
                     region: cfg.region.clone(),
@@ -833,6 +842,7 @@ pub fn spawn_agent_loop(engine: Arc<Engine>, cfg: AgentConfig) {
                     under_attack: sn_ua || fnm_ua,
                     current_pps: cur_pps,
                     peak_pps: pk_pps,
+                    wave,
                 };
                 match client
                     .post(format!("{base}/api/v1/cluster/heartbeat"))

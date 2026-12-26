@@ -1220,6 +1220,20 @@
           <div class="mono muted" style="font-size:11.5px;">Local bans: <strong style="color:var(--rose);">${a.local_bans}</strong> • Events: ${a.events_reported}</div>
           <div class="mono muted" style="font-size:11.5px;">NFT drops: <strong style="color:var(--teal);">${(a.nft_drop_packets || 0).toLocaleString('en-US')} pkt</strong> (${a.nft_drop_bytes >= 1048576 ? (a.nft_drop_bytes / 1048576).toFixed(1) + ' MB' : (a.nft_drop_bytes >= 1024 ? (a.nft_drop_bytes / 1024).toFixed(1) + ' KB' : (a.nft_drop_bytes || 0) + ' B')})</div>
           <div class="mono muted" style="font-size:11.5px;">Traffic: <strong>${(a.current_pps || 0).toLocaleString('en-US')} pps</strong> <span class="dim">(peak ${(a.peak_pps || 0).toLocaleString('en-US')})</span> ${a.under_attack ? '<span class="badge b-crit">DDoS</span>' : ''}</div>
+          ${(() => {
+            const w = a.wave;
+            if (!w || !(w.peak_pps > 0 || a.under_attack)) return '';
+            const ports = (w.top_ports || []).slice(0, 3).map((p) => `:${p[0]} (${p[1]})`).join(', ');
+            const evs = w.smokescreen_events || 0;
+            const bans = w.wave_bans || 0;
+            const hh = w.heavy_hitters_seen || 0;
+            const pkt = (w.total_wave_packets || 0).toLocaleString('en-US');
+            const peakAt = w.peak_at ? fmtTime(w.peak_at) : '';
+            const verdict = (evs === 0 && bans === 0 && !a.under_attack)
+              ? `<span style="color:var(--teal);">чистый всплеск (0 угроз)</span>`
+              : `<span style="color:var(--amber);">событий: ${evs} • банов: ${bans}</span>`;
+            return `<div class="mono dim" style="font-size:10.5px;line-height:1.45;margin-top:2px;padding:4px 6px;border-radius:6px;background:rgba(148,163,184,0.06);">Пик${peakAt ? ' в ' + esc(peakAt) : ''}: ${pkt} pkt • ${verdict}${hh ? ` • HH: ${hh}` : ''}${ports ? `<br>Порты: ${esc(ports)}` : ''}</div>`;
+          })()}
           <div class="mono dim" style="font-size:11px;">Last seen: ${esc(fmtTime(a.last_seen))}</div>
           ${a.revoked ? '' : `<button class="btn xs danger" data-revoke="${esc(a.agent_id)}">Revoke Token</button>`}
         </div>`).join('') || '<div class="muted">Нет подключённых агентов</div>';
@@ -1310,9 +1324,22 @@
         $('fnmSkipWl').textContent = fnm.skipped_whitelist || 0;
         $('fnmSkipRl').textContent = fnm.skipped_ratelimit || 0;
         const w = fnm.wave || {};
+        const waveNodes = agents.filter((a) => a.wave && a.wave.peak_pps > 0);
+        const topWave = waveNodes.sort((x, y) => ((y.wave.peak_pps || 0) - (x.wave.peak_pps || 0)))[0];
         $('fnmWaveLine').textContent = w.last_seen
           ? `Последняя волна: ${w.last_action || '-'} • ${w.last_attack_type || 'ddos'} • IP: ${w.last_ip || '-'} • ${(w.last_pps || 0).toLocaleString('en-US')} pps / ${w.last_gbps || 0} Gbps • via ${w.last_origin_agent_id || 'direct'} (${fmtDateTime(w.last_seen)})`
-          : (uaNodes.length ? `Локальный Smokescreen DDoS на нодах: ${uaNodes.map((a) => a.agent_id).join(', ')}` : 'Ожидание событий от FastNetMon или локального Smokescreen CMS…');
+          : (uaNodes.length
+            ? `Локальный Smokescreen DDoS на нодах: ${uaNodes.map((a) => `${a.agent_id} (${(a.current_pps || 0).toLocaleString('en-US')} pps)`).join(', ')}`
+            : (topWave
+              ? (() => {
+                const tw = topWave.wave;
+                const ports = (tw.top_ports || []).slice(0, 4).map((p) => `:${p[0]} (${p[1]})`).join(', ');
+                const verdict = (tw.smokescreen_events || 0) === 0 && (tw.wave_bans || 0) === 0
+                  ? 'чистый всплеск (0 угроз / 0 банов)'
+                  : `событий: ${tw.smokescreen_events || 0}, банов: ${tw.wave_bans || 0}`;
+                return `Последний пик CMS (${topWave.agent_id}${tw.peak_at ? ', ' + fmtTime(tw.peak_at) : ''}): ${(tw.peak_pps || 0).toLocaleString('en-US')} pps • ${(tw.total_wave_packets || 0).toLocaleString('en-US')} pkt • ${verdict}${ports ? ' • порты: ' + ports : ''}`;
+              })()
+              : 'Ожидание событий от FastNetMon или локального Smokescreen CMS…'));
       }
       const ls = lm.stats || [];
       $('learnStatsList').innerHTML = ls.length ? ls.map((s) => {

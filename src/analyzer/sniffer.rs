@@ -53,6 +53,8 @@ pub struct SnifferStats {
     pub under_attack: bool,
     pub current_pps: u64,
     pub peak_pps: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub wave: Option<FloodWaveSummary>,
 }
 
 pub struct SnifferHandle {
@@ -63,6 +65,7 @@ pub struct SnifferHandle {
     under_attack: Arc<AtomicBool>,
     current_pps: Arc<AtomicU64>,
     peak_pps: Arc<AtomicU64>,
+    wave: Arc<std::sync::RwLock<FloodWaveSummary>>,
 }
 
 impl SnifferHandle {
@@ -75,10 +78,12 @@ impl SnifferHandle {
             under_attack: Arc::new(AtomicBool::new(false)),
             current_pps: Arc::new(AtomicU64::new(0)),
             peak_pps: Arc::new(AtomicU64::new(0)),
+            wave: Arc::new(std::sync::RwLock::new(FloodWaveSummary::default())),
         }
     }
 
     pub fn stats(&self) -> SnifferStats {
+        let wave = self.wave.read().ok().map(|w| w.clone());
         SnifferStats {
             active: self.running.load(Ordering::Relaxed),
             packets_seen: self.packets_seen.load(Ordering::Relaxed),
@@ -87,7 +92,15 @@ impl SnifferHandle {
             under_attack: self.under_attack.load(Ordering::Relaxed),
             current_pps: self.current_pps.load(Ordering::Relaxed),
             peak_pps: self.peak_pps.load(Ordering::Relaxed),
+            wave,
         }
+    }
+
+    pub fn wave_summary(&self) -> FloodWaveSummary {
+        self.wave
+            .read()
+            .map(|w| w.clone())
+            .unwrap_or_default()
     }
 
     pub fn flood_flags(&self) -> (bool, u64, u64) {
@@ -281,6 +294,10 @@ impl PacketDetector {
 
     pub fn check_subnet_agg_24(&mut self, ip: IpAddr, now: Instant) -> Option<String> {
         self.smokescreen.record_attacker_for_agg(ip, now)
+    }
+
+    pub fn record_wave_event(&mut self, banned: bool) {
+        self.smokescreen.record_wave_event(banned);
     }
 
     fn should_emit(&mut self, ip: IpAddr, cat: &'static str, now: Instant) -> bool {
@@ -771,6 +788,7 @@ pub fn start_kernel_sniffer_with_config(
     let under_attack = Arc::new(AtomicBool::new(false));
     let current_pps = Arc::new(AtomicU64::new(0));
     let peak_pps = Arc::new(AtomicU64::new(0));
+    let wave = Arc::new(std::sync::RwLock::new(FloodWaveSummary::default()));
 
     let r = Arc::clone(&running);
     let ps = Arc::clone(&packets_seen);
@@ -779,6 +797,7 @@ pub fn start_kernel_sniffer_with_config(
     let ua = Arc::clone(&under_attack);
     let cp = Arc::clone(&current_pps);
     let pp = Arc::clone(&peak_pps);
+    let wv = Arc::clone(&wave);
 
     std::thread::Builder::new()
         .name("aa-af-packet".into())
@@ -809,6 +828,9 @@ pub fn start_kernel_sniffer_with_config(
                     ua.store(fs.under_attack, Ordering::Relaxed);
                     cp.store(fs.current_pps, Ordering::Relaxed);
                     pp.store(fs.peak_pps, Ordering::Relaxed);
+                    if let Ok(mut g) = wv.write() {
+                        *g = fs;
+                    }
                     last_sync = now;
                 }
                 if n <= 0 {
@@ -826,6 +848,7 @@ pub fn start_kernel_sniffer_with_config(
                     if let Some(mut ev) = detector.inspect(&pkt, &engine, &sigdb, now) {
                         pm.fetch_add(1, Ordering::Relaxed);
                         ae.fetch_add(1, Ordering::Relaxed);
+                        let mut banned_this_ev = false;
                         if engine.is_blocked_str(&ev.source_ip) {
                             ev.action = "dropped_by_nft".into();
                         } else if engine.is_learning_mode_active() {
@@ -836,6 +859,7 @@ pub fn start_kernel_sniffer_with_config(
                         {
                             let reason = format!("{} ({})", ev.category, ev.target);
                             ev.action = "auto_banned_24h".into();
+                            banned_this_ev = true;
                             engine.block_target_with_duration(
                                 &ev.source_ip,
                                 &reason,
@@ -850,9 +874,11 @@ pub fn start_kernel_sniffer_with_config(
                                         1,
                                         AUTO_BAN_SECS,
                                     );
+                                    detector.record_wave_event(true);
                                 }
                             }
                         }
+                        detector.record_wave_event(banned_this_ev);
                         engine.record_passive_event(ev);
                     }
                 }
@@ -872,6 +898,7 @@ pub fn start_kernel_sniffer_with_config(
         under_attack,
         current_pps,
         peak_pps,
+        wave,
     })
 }
 

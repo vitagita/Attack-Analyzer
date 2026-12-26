@@ -238,6 +238,12 @@ fn test_smokescreen_cms_under_attack_and_subnet_agg() {
     let ev = det.inspect(&ep, &eng, &sigdb, now).expect("redis exploit");
     assert_eq!(ev.category, "redis_exploit_probe");
     assert!(ev.details.contains("SMOKESCREEN_SUSPECT"));
+    det.record_wave_event(true);
+    let fs = det.flood_summary();
+    assert!(fs.peak_at.is_some());
+    assert_eq!(fs.smokescreen_events, 1);
+    assert_eq!(fs.wave_bans, 1);
+    assert!(!fs.top_ports.is_empty());
 }
 
 #[test]

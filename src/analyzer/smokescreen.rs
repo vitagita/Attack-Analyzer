@@ -3,7 +3,7 @@
 
 use chrono::{DateTime, Utc};
 use rustc_hash::{FxHashMap, FxHashSet};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::net::{IpAddr, Ipv4Addr};
 use std::time::{Duration, Instant};
 
@@ -92,15 +92,21 @@ impl CountMinSketch {
     }
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct FloodWaveSummary {
     pub under_attack: bool,
     pub started_at: Option<DateTime<Utc>>,
     pub last_seen: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub peak_at: Option<DateTime<Utc>>,
     pub current_pps: u64,
     pub peak_pps: u64,
     pub total_wave_packets: u64,
     pub heavy_hitters_seen: u64,
+    #[serde(default)]
+    pub smokescreen_events: u64,
+    #[serde(default)]
+    pub wave_bans: u64,
     pub top_ports: Vec<(u16, u64)>,
 }
 
@@ -118,8 +124,11 @@ pub struct SmokescreenDetector {
     window_packets: u64,
     current_pps: u64,
     peak_pps: u64,
+    peak_at: Option<DateTime<Utc>>,
     total_wave_packets: u64,
     heavy_hitters_seen: u64,
+    smokescreen_events: u64,
+    wave_bans: u64,
     under_attack: bool,
     attack_started_at: Option<DateTime<Utc>>,
     attack_last_seen: Option<DateTime<Utc>>,
@@ -138,8 +147,11 @@ impl SmokescreenDetector {
             window_packets: 0,
             current_pps: 0,
             peak_pps: 0,
+            peak_at: None,
             total_wave_packets: 0,
             heavy_hitters_seen: 0,
+            smokescreen_events: 0,
+            wave_bans: 0,
             under_attack: false,
             attack_started_at: None,
             attack_last_seen: None,
@@ -153,6 +165,16 @@ impl SmokescreenDetector {
         self.under_attack
     }
 
+    /// Records a detected event (and whether it triggered an auto-ban) during an active wave.
+    pub fn record_wave_event(&mut self, banned: bool) {
+        if self.under_attack {
+            self.smokescreen_events = self.smokescreen_events.saturating_add(1);
+            if banned {
+                self.wave_bans = self.wave_bans.saturating_add(1);
+            }
+        }
+    }
+
     /// Observes one packet (zero allocations on hot path unless tracking top ports during flood).
     /// Returns `(is_under_attack, estimated_ip_pps_in_window)`.
     pub fn observe_packet(&mut self, src_ip: IpAddr, dst_port: u16, now: Instant) -> (bool, u32) {
@@ -160,16 +182,24 @@ impl SmokescreenDetector {
         if elapsed >= Duration::from_secs(1) {
             self.current_pps = self.window_packets;
             if self.current_pps >= self.threshold_pps {
+                let ts = Utc::now();
                 if !self.under_attack {
-                    self.attack_started_at = Some(Utc::now());
+                    self.attack_started_at = Some(ts);
                     self.total_wave_packets = 0;
+                    self.heavy_hitters_seen = 0;
+                    self.smokescreen_events = 0;
+                    self.wave_bans = 0;
                     self.peak_pps = 0;
+                    self.peak_at = Some(ts);
                     self.port_counts.clear();
                 }
                 self.under_attack = true;
-                self.attack_last_seen = Some(Utc::now());
+                self.attack_last_seen = Some(ts);
                 self.cooldown_until = Some(now + Duration::from_secs(15));
-                self.peak_pps = self.peak_pps.max(self.current_pps);
+                if self.current_pps > self.peak_pps {
+                    self.peak_pps = self.current_pps;
+                    self.peak_at = Some(ts);
+                }
             } else if self.under_attack
                 && self.cooldown_until.map(|u| now >= u).unwrap_or(true)
             {
@@ -182,12 +212,19 @@ impl SmokescreenDetector {
 
         self.window_packets = self.window_packets.saturating_add(1);
         if self.window_packets >= self.threshold_pps && !self.under_attack {
+            let ts = Utc::now();
             self.under_attack = true;
-            self.attack_started_at = Some(Utc::now());
-            self.attack_last_seen = Some(Utc::now());
+            self.attack_started_at = Some(ts);
+            self.attack_last_seen = Some(ts);
             self.cooldown_until = Some(now + Duration::from_secs(15));
+            self.total_wave_packets = 0;
+            self.heavy_hitters_seen = 0;
+            self.smokescreen_events = 0;
+            self.wave_bans = 0;
+            self.port_counts.clear();
             self.current_pps = self.window_packets;
-            self.peak_pps = self.peak_pps.max(self.window_packets);
+            self.peak_pps = self.window_packets;
+            self.peak_at = Some(ts);
         }
 
         let est = self.cms.increment(src_ip);
@@ -242,10 +279,13 @@ impl SmokescreenDetector {
             under_attack: self.under_attack,
             started_at: self.attack_started_at,
             last_seen: self.attack_last_seen,
+            peak_at: self.peak_at,
             current_pps: self.current_pps.max(self.window_packets),
             peak_pps: self.peak_pps,
             total_wave_packets: self.total_wave_packets,
             heavy_hitters_seen: self.heavy_hitters_seen,
+            smokescreen_events: self.smokescreen_events,
+            wave_bans: self.wave_bans,
             top_ports: ports,
         }
     }
