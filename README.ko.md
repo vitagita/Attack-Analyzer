@@ -4,6 +4,16 @@
 
 **Pure Rust**(Python 제로)로 구축된 자율형 고성능 클러스터 네트워크 공격 분석기: `tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + 배치 `nftables` sets + 내장 **Liquid Stealth SOC v2** UI.
 
+## 개요 및 스크린샷
+
+| 커버 | 클러스터 아키텍처 |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+
+**`under_attack_pps` 초과 시 Telegram으로 자동 전송되는 PPS 차트 예시(Pure Rust PNG):**
+
+![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+
 ## 주요 기능 (v2.0.0)
 
 - **3가지 모드를 지원하는 단일 바이너리:** `--mode standalone | server | agent` (Local-First 에이전트 자율성, Anti-Poisoning, `ban_seq` 델타 동기화).

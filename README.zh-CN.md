@@ -4,6 +4,16 @@
 
 基于 **Pure Rust**（零 Python）构建的自主高性能集群网络攻击分析器：`tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + 批量 `nftables` sets + 内置 **Liquid Stealth SOC v2** UI。
 
+## 概览与截图
+
+| 封面 | 集群架构 |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+
+**超出 `under_attack_pps` 阈值时自动发送到 Telegram 的 PPS 图表示例（Pure Rust PNG）：**
+
+![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+
 ## 核心特性 (v2.0.0)
 
 - **单一二进制文件支持 3 种模式：** `--mode standalone | server | agent`（Local-First 代理自治、防投毒 Anti-Poisoning、`ban_seq` 增量同步）。

@@ -41,9 +41,10 @@ jobs:
           find wiki-remote -maxdepth 1 -type f -name '*.md' -delete
           cp wiki/*.md wiki-remote/
 
-          # Rewrite repo-relative links (../docs/..., ../.env.example, etc.) to GitHub blob URLs
+          # Rewrite repo-relative links (images -> raw URL, docs/specs -> blob URL)
           for f in wiki-remote/*.md; do
             sed -i \
+              -e 's|(\.\./docs/images/|(https://raw.githubusercontent.com/${{ github.repository }}/main/docs/images/|g' \
               -e 's|(\.\./docs/|(https://github.com/${{ github.repository }}/blob/main/docs/|g' \
               -e 's|(\.\./specs/|(https://github.com/${{ github.repository }}/blob/main/specs/|g' \
               -e 's|(\.\./\([^)]*\))|(https://github.com/${{ github.repository }}/blob/main/\1)|g' \

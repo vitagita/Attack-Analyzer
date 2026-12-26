@@ -4,6 +4,12 @@
 
 OBWG Attack Analyzer는 Pure Rust로 작성된 자율형 고성능 네트워크 공격 분석기입니다. Python 런타임 의존성이 없으며 독립형(standalone) 노드, 중앙 서버 또는 엣지 에이전트로 동작할 수 있습니다.
 
+| 커버 | 아키텍처 |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](../docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg) |
+
+![Telegram DDoS PPS Chart](../docs/images/telegram-pps-chart.png)
+
 ## 문서 구성
 
 - [설치](KO-Installation) - 바이너리 설치 및 서비스 설정

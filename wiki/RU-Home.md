@@ -4,6 +4,12 @@
 
 OBWG Attack Analyzer — автономный высокопроизводительный анализатор сетевых атак, написанный на Pure Rust. Он не требует среды выполнения Python и может работать как автономный узел (`standalone`), центральный сервер (`server`) или периферийный агент (`agent`).
 
+| Обложка | Архитектура |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](../docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg) |
+
+![Telegram DDoS PPS Chart](../docs/images/telegram-pps-chart.png)
+
 ## Карта документации
 
 - [Установка](RU-Installation) — установка бинарного файла и настройка сервиса

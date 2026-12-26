@@ -6,6 +6,16 @@
 
 محلل مستقل وعالي الأداء لهجمات الشبكة ضمن عنقود خوادم، مبني بالكامل بلغة **Pure Rust** (بدون Python): `tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + مجموعات `nftables` المجمعة + واجهة **Liquid Stealth SOC v2** المدمجة.
 
+## نظرة عامة ولقطات
+
+| الغلاف | بنية العنقود |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+
+**مثال على رسم PPS البياني (PNG بلغة Pure Rust) يُرسل تلقائياً إلى Telegram عند تجاوز `under_attack_pps`:**
+
+![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+
 ## المزايا الرئيسية (v2.0.0)
 
 - **ملف تنفيذي واحد بـ 3 أوضاع:** `--mode standalone | server | agent` (استقلالية Local-First للوكلاء، حماية Anti-Poisoning، ومزامنة الفروقات `ban_seq`).

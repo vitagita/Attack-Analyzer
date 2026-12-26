@@ -6,6 +6,8 @@
 
 ## Прямая настройка
 
+![Telegram DDoS PPS Chart](../docs/images/telegram-pps-chart.png)
+
 Задайте:
 
 - `ATTACK_ANALYZER_TG_TOKEN`

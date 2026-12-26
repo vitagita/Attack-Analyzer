@@ -4,6 +4,16 @@
 
 **Pure Rust** (शून्य Python) में निर्मित एक स्वायत्त, उच्च-प्रदर्शन क्लस्टर्ड नेटवर्क अटैक एनालाइज़र: `tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + बैच्ड `nftables` sets + अंतर्निर्मित **Liquid Stealth SOC v2** UI।
 
+## अवलोकन और स्क्रीनशॉट
+
+| कवर | क्लस्टर आर्किटेक्चर |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+
+**`under_attack_pps` पार होने पर Telegram पर स्वतः भेजा जाने वाला PPS चार्ट उदाहरण (Pure Rust PNG):**
+
+![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+
 ## मुख्य विशेषताएँ (v2.0.0)
 
 - **3 मोड में सिंगल बाइनरी:** `--mode standalone | server | agent` (एजेंटों की Local-First स्वायत्तता, Anti-Poisoning, `ban_seq` डेल्टा सिंक)।

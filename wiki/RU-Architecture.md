@@ -2,6 +2,8 @@
 
 **Языки / Languages:** [English](Architecture) · **Русский** · [中文](ZH-CN-Architecture) · [Español](ES-Architecture) · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · [हिन्दी](HI-Architecture) · [日本語](JA-Architecture) · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 Анализатор работает как единый бинарный файл на Pure Rust в трёх режимах:
 
 - **Standalone**: локальное обнаружение, межсетевой экран, постоянное хранение состояния, UI и API в одном процессе

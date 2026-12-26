@@ -4,6 +4,16 @@
 
 **Pure Rust**（Python ゼロ）で構築された自律型・高性能クラスタ対応ネットワーク攻撃アナライザー：`tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + バッチ `nftables` sets + 組み込み **Liquid Stealth SOC v2** UI。
 
+## 概要とスクリーンショット
+
+| カバー | クラスタ構成 |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+
+**`under_attack_pps` 超過時に Telegram へ自動送信される PPS グラフ例（Pure Rust PNG）：**
+
+![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+
 ## 主な機能 (v2.0.0)
 
 - **3 モード対応の単一バイナリ：** `--mode standalone | server | agent`（Local-First エージェント自律動作、Anti-Poisoning、`ban_seq` 差分同期）。

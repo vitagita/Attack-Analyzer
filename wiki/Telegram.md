@@ -6,6 +6,8 @@ Telegram delivery supports direct Bot API calls, cluster relay, route-specific p
 
 ## Direct configuration
 
+![Telegram DDoS PPS Chart](../docs/images/telegram-pps-chart.png)
+
 Set:
 
 - `ATTACK_ANALYZER_TG_TOKEN`

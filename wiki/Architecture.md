@@ -2,6 +2,8 @@
 
 **Languages:** **English** · [Русский](RU-Architecture) · [中文](ZH-CN-Architecture) · [Español](ES-Architecture) · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · [हिन्दी](HI-Architecture) · [日本語](JA-Architecture) · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 The analyzer runs as one Pure Rust binary with three modes:
 
 - **Standalone**: local detection, firewall, persistence, UI, and API in one process

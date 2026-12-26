@@ -4,6 +4,16 @@
 
 Ein autonomer, hochperformanter Cluster-Analysator für Netzwerkangriffe in **Pure Rust** (null Python): `tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + gebatchte `nftables`-Sets + integrierte **Liquid Stealth SOC v2** UI.
 
+## Übersicht & Screenshots
+
+| Cover | Cluster-Architektur |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+
+**Beispiel eines PPS-Diagramms (Pure Rust PNG), das bei Überschreitung von `under_attack_pps` automatisch an Telegram gesendet wird:**
+
+![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+
 ## Hauptfunktionen (v2.0.0)
 
 - **Einzelnes Binary in 3 Modi:** `--mode standalone | server | agent` (Local-First-Autonomie der Agenten, Anti-Poisoning, `ban_seq`-Delta-Synchronisation).

@@ -4,6 +4,16 @@
 
 Un analizador autónomo de ataques de red en clúster y de alto rendimiento escrito en **Pure Rust** (cero Python): `tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + conjuntos `nftables` por lotes + interfaz **Liquid Stealth SOC v2** integrada.
 
+## Vista general y capturas
+
+| Portada | Arquitectura del clúster |
+| :---: | :---: |
+| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+
+**Ejemplo de gráfico PPS (PNG en Pure Rust) enviado automáticamente a Telegram al superar `under_attack_pps`:**
+
+![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+
 ## Características principales (v2.0.0)
 
 - **Binario único en 3 modos:** `--mode standalone | server | agent` (autonomía de agentes Local-First, Anti-Poisoning, sincronización delta `ban_seq`).
