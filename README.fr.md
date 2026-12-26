@@ -19,6 +19,7 @@ Un analyseur autonome et haute performance d’attaques réseau en cluster, écr
 
 ## Documentation
 
+- **[Wiki](wiki/Home.md)** — index des guides d’installation, configuration, cluster, API et exploitation *(en anglais)*
 - **[docs/architecture.md](docs/architecture.md)** — architecture, diagrammes Mermaid, topologie de production à 5 nœuds, invariants, modules et performances *(en russe)*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — pile technique, dépendances `Cargo.toml`, compilation croisée `musl` et matrice de compatibilité OS *(en russe)*
 - **[docs/protocols.md](docs/protocols.md)** — contrat complet de l’API REST/SSE (22 endpoints), protocole cluster, miroir Nginx, `AF_PACKET`, `nftables`, formats de fichiers et `ENV` *(en russe)*

@@ -19,6 +19,7 @@ Un analizador autónomo de ataques de red en clúster y de alto rendimiento escr
 
 ## Documentación
 
+- **[Wiki](wiki/Home.md)** — mapa de guías de instalación, configuración, clúster, API y operación *(en inglés)*
 - **[docs/architecture.md](docs/architecture.md)** — arquitectura, diagramas Mermaid, topología de producción de 5 nodos, invariantes, módulos y rendimiento *(en ruso)*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — stack técnico, dependencias de `Cargo.toml`, compilación cruzada `musl` y matriz de compatibilidad de SO *(en ruso)*
 - **[docs/protocols.md](docs/protocols.md)** — contrato completo REST/SSE API (22 endpoints), protocolo de clúster, espejo Nginx, `AF_PACKET`, `nftables`, formatos de archivo y `ENV` *(en ruso)*

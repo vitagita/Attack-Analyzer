@@ -19,6 +19,7 @@
 
 ## दस्तावेज़
 
+- **[Wiki](wiki/Home.md)** — इंस्टॉलेशन, कॉन्फ़िगरेशन, क्लस्टर, API और संचालन गाइड की सूची *(अंग्रेज़ी में)*
 - **[docs/architecture.md](docs/architecture.md)** — आर्किटेक्चर, Mermaid आरेख, 5-नोड प्रोडक्शन टोपोलॉजी, इनवेरिएंट्स, मॉड्यूल और प्रदर्शन *(रूसी में)*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — टेक स्टैक, `Cargo.toml` निर्भरताएँ, `musl` क्रॉस-कम्पाइलेशन और OS संगतता मैट्रिक्स *(रूसी में)*
 - **[docs/protocols.md](docs/protocols.md)** — पूर्ण REST/SSE API अनुबंध (22 एंडपॉइंट), क्लस्टर प्रोटोकॉल, Nginx मिरर, `AF_PACKET`, `nftables`, फ़ाइल फ़ॉर्मैट और `ENV` *(रूसी में)*

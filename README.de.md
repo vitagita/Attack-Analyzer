@@ -19,6 +19,7 @@ Ein autonomer, hochperformanter Cluster-Analysator für Netzwerkangriffe in **Pu
 
 ## Dokumentation
 
+- **[Wiki](wiki/Home.md)** — Übersicht der Anleitungen für Installation, Konfiguration, Cluster, API und Betrieb *(auf Englisch)*
 - **[docs/architecture.md](docs/architecture.md)** — Architektur, Mermaid-Diagramme, produktive 5-Knoten-Topologie, Invarianten, Module und Performance *(auf Russisch)*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — Tech-Stack, `Cargo.toml`-Abhängigkeiten, `musl`-Cross-Kompilierung und OS-Kompatibilitätsmatrix *(auf Russisch)*
 - **[docs/protocols.md](docs/protocols.md)** — vollständiger REST/SSE-API-Vertrag (22 Endpunkte), Cluster-Protokoll, Nginx-Mirror, `AF_PACKET`, `nftables`, Dateiformate und `ENV` *(auf Russisch)*

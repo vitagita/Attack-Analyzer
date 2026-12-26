@@ -19,6 +19,7 @@ An autonomous, high-performance clustered network attack analyzer built in **Pur
 
 ## Documentation
 
+- **[Wiki](wiki/Home.md)** — guide map covering installation, configuration, cluster, API, and operations
 - **[docs/architecture.md](docs/architecture.md)** — architecture, Mermaid diagrams, production 5-node topology, invariants, modules, and performance *(in Russian)*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — tech stack, `Cargo.toml` dependencies, `musl` cross-compilation, and OS compatibility matrix *(in Russian)*
 - **[docs/protocols.md](docs/protocols.md)** — full REST/SSE API contract (22 endpoints), cluster protocol, Nginx mirror, `AF_PACKET`, `nftables`, file formats, and `ENV` *(in Russian)*

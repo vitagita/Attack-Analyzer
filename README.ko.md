@@ -19,6 +19,7 @@
 
 ## 문서
 
+- **[Wiki](wiki/Home.md)** — 설치, 설정, 클러스터, API 및 운영 가이드 안내 *(영어)*
 - **[docs/architecture.md](docs/architecture.md)** — 아키텍처, Mermaid 다이어그램, 5노드 운영 토폴로지, 불변식, 모듈 및 성능 *(러시아어)*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — 기술 스택, `Cargo.toml` 의존성, `musl` 크로스 컴파일 및 OS 호환성 매트릭스 *(러시아어)*
 - **[docs/protocols.md](docs/protocols.md)** — 전체 REST/SSE API 명세(22개 엔드포인트), 클러스터 프로토콜, Nginx 미러, `AF_PACKET`, `nftables`, 파일 형식 및 `ENV` *(러시아어)*

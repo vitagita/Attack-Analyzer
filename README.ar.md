@@ -21,6 +21,7 @@
 
 ## التوثيق
 
+- **[Wiki](wiki/Home.md)** — خريطة أدلة التثبيت والإعداد والعنقود وAPI والتشغيل *(بالإنجليزية)*
 - **[docs/architecture.md](docs/architecture.md)** — البنية المعمارية، مخططات Mermaid، طوبولوجيا الإنتاج ذات 5 عقد، الثوابت، الوحدات والأداء *(بالروسية)*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — حزمة التقنيات، اعتماديات `Cargo.toml`، الترجمة المتقاطعة `musl` ومصفوفة توافق أنظمة التشغيل *(بالروسية)*
 - **[docs/protocols.md](docs/protocols.md)** — عقد REST/SSE API الكامل (22 نقطة نهاية)، بروتوكول العنقود، مرآة Nginx، `AF_PACKET`، `nftables`، صيغ الملفات و`ENV` *(بالروسية)*

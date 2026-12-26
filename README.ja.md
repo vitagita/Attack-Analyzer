@@ -19,6 +19,7 @@
 
 ## ドキュメント
 
+- **[Wiki](wiki/Home.md)** — インストール、設定、クラスタ、API、運用ガイド一覧 *（英語）*
 - **[docs/architecture.md](docs/architecture.md)** — アーキテクチャ、Mermaid 図、本番 5 ノードトポロジー、不変条件、モジュール、パフォーマンス *（ロシア語）*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — 技術スタック、`Cargo.toml` 依存関係、`musl` クロスビルド、OS 互換性マトリクス *（ロシア語）*
 - **[docs/protocols.md](docs/protocols.md)** — REST/SSE API 全契約（22 エンドポイント）、クラスタプロトコル、Nginx ミラー、`AF_PACKET`、`nftables`、ファイル形式、`ENV` *（ロシア語）*

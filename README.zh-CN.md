@@ -19,6 +19,7 @@
 
 ## 文档
 
+- **[Wiki](wiki/Home.md)** — 安装、配置、集群、API 与运维指南索引 *（英语）*
 - **[docs/architecture.md](docs/architecture.md)** — 架构、Mermaid 图、5 节点生产拓扑、不变量、模块与性能 *（俄语）*
 - **[docs/tech-stack.md](docs/tech-stack.md)** — 技术栈、`Cargo.toml` 依赖、`musl` 交叉编译与操作系统兼容矩阵 *（俄语）*
 - **[docs/protocols.md](docs/protocols.md)** — 完整 REST/SSE API 契约（22 个端点）、集群协议、Nginx 镜像、`AF_PACKET`、`nftables`、文件格式与 `ENV` *（俄语）*
