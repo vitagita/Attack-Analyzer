@@ -1,5 +1,7 @@
 # OBWG Attack Analyzer v2.0.0 (Pure Rust)
 
+**Языки / Languages:** **Русский** · [English](README.en.md) · [中文](README.zh-CN.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+
 Автономный высокопроизводительный кластерный анализатор сетевых атак на **Pure Rust** (ноль Python): `tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + пакетные `nftables` sets + встроенный **Liquid Stealth SOC v2** UI.
 
 ## Основные возможности (v2.0.0)
