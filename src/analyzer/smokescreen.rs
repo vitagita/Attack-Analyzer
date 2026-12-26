@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 const CMS_ROWS: usize = 4;
 const CMS_COLS: usize = 8192; // 4 * 8192 * 4B = 128 KB fixed RAM
+const TOP_K_SOURCES: usize = 16; // fixed-memory Space-Saving slots (O(16), zero heap growth)
 const AGG_WINDOW: Duration = Duration::from_secs(60);
 const MAX_AGG_SUBNETS: usize = 4_096;
 
@@ -108,6 +109,10 @@ pub struct FloodWaveSummary {
     #[serde(default)]
     pub wave_bans: u64,
     pub top_ports: Vec<(u16, u64)>,
+    #[serde(default)]
+    pub top_proto_ports: Vec<(String, u64)>,
+    #[serde(default)]
+    pub top_sources: Vec<(String, u64)>,
 }
 
 struct SubnetAggBucket {
@@ -134,6 +139,8 @@ pub struct SmokescreenDetector {
     attack_last_seen: Option<DateTime<Utc>>,
     cooldown_until: Option<Instant>,
     port_counts: FxHashMap<u16, u64>,
+    proto_port_counts: FxHashMap<(u16, &'static str), u64>,
+    top_sources: [Option<(IpAddr, u64)>; TOP_K_SOURCES],
     agg_24: FxHashMap<[u8; 3], SubnetAggBucket>,
 }
 
@@ -157,7 +164,40 @@ impl SmokescreenDetector {
             attack_last_seen: None,
             cooldown_until: None,
             port_counts: FxHashMap::default(),
+            proto_port_counts: FxHashMap::default(),
+            top_sources: [None; TOP_K_SOURCES],
             agg_24: FxHashMap::default(),
+        }
+    }
+
+    #[inline]
+    fn record_top_source(&mut self, ip: IpAddr) {
+        let mut empty_idx = None;
+        let mut min_idx = 0usize;
+        let mut min_cnt = u64::MAX;
+        for (i, slot) in self.top_sources.iter_mut().enumerate() {
+            match slot {
+                Some((existing, cnt)) if *existing == ip => {
+                    *cnt = cnt.saturating_add(1);
+                    return;
+                }
+                Some((_, cnt)) => {
+                    if *cnt < min_cnt {
+                        min_cnt = *cnt;
+                        min_idx = i;
+                    }
+                }
+                None => {
+                    if empty_idx.is_none() {
+                        empty_idx = Some(i);
+                    }
+                }
+            }
+        }
+        if let Some(i) = empty_idx {
+            self.top_sources[i] = Some((ip, 1));
+        } else {
+            self.top_sources[min_idx] = Some((ip, min_cnt.saturating_add(1)));
         }
     }
 
@@ -178,6 +218,17 @@ impl SmokescreenDetector {
     /// Observes one packet (zero allocations on hot path unless tracking top ports during flood).
     /// Returns `(is_under_attack, estimated_ip_pps_in_window)`.
     pub fn observe_packet(&mut self, src_ip: IpAddr, dst_port: u16, now: Instant) -> (bool, u32) {
+        self.observe_packet_proto(src_ip, dst_port, "other", now)
+    }
+
+    /// Observes one packet with a static transport/flag label (`"syn"`, `"tcp"`, `"udp"`, etc.).
+    pub fn observe_packet_proto(
+        &mut self,
+        src_ip: IpAddr,
+        dst_port: u16,
+        proto: &'static str,
+        now: Instant,
+    ) -> (bool, u32) {
         let elapsed = now.duration_since(self.window_start);
         if elapsed >= Duration::from_secs(1) {
             self.current_pps = self.window_packets;
@@ -192,6 +243,8 @@ impl SmokescreenDetector {
                     self.peak_pps = 0;
                     self.peak_at = Some(ts);
                     self.port_counts.clear();
+                    self.proto_port_counts.clear();
+                    self.top_sources = [None; TOP_K_SOURCES];
                 }
                 self.under_attack = true;
                 self.attack_last_seen = Some(ts);
@@ -222,6 +275,8 @@ impl SmokescreenDetector {
             self.smokescreen_events = 0;
             self.wave_bans = 0;
             self.port_counts.clear();
+            self.proto_port_counts.clear();
+            self.top_sources = [None; TOP_K_SOURCES];
             self.current_pps = self.window_packets;
             self.peak_pps = self.window_packets;
             self.peak_at = Some(ts);
@@ -233,8 +288,13 @@ impl SmokescreenDetector {
             if est == 200 {
                 self.heavy_hitters_seen = self.heavy_hitters_seen.saturating_add(1);
             }
+            self.record_top_source(src_ip);
             if self.port_counts.len() < 128 || self.port_counts.contains_key(&dst_port) {
                 *self.port_counts.entry(dst_port).or_insert(0) += 1;
+            }
+            let pp_key = (dst_port, proto);
+            if self.proto_port_counts.len() < 128 || self.proto_port_counts.contains_key(&pp_key) {
+                *self.proto_port_counts.entry(pp_key).or_insert(0) += 1;
             }
         }
         (self.under_attack, est)
@@ -275,6 +335,22 @@ impl SmokescreenDetector {
         let mut ports: Vec<(u16, u64)> = self.port_counts.iter().map(|(&p, &c)| (p, c)).collect();
         ports.sort_by(|a, b| b.1.cmp(&a.1));
         ports.truncate(10);
+
+        let mut pp: Vec<((u16, &'static str), u64)> =
+            self.proto_port_counts.iter().map(|(&k, &c)| (k, c)).collect();
+        pp.sort_by(|a, b| b.1.cmp(&a.1));
+        pp.truncate(10);
+        let top_proto_ports: Vec<(String, u64)> = pp
+            .into_iter()
+            .map(|((p, pr), c)| (format!("{p}/{pr}"), c))
+            .collect();
+
+        let mut srcs: Vec<(IpAddr, u64)> = self.top_sources.iter().filter_map(|x| *x).collect();
+        srcs.sort_by(|a, b| b.1.cmp(&a.1));
+        srcs.truncate(8);
+        let top_sources: Vec<(String, u64)> =
+            srcs.into_iter().map(|(ip, c)| (ip.to_string(), c)).collect();
+
         FloodWaveSummary {
             under_attack: self.under_attack,
             started_at: self.attack_started_at,
@@ -287,6 +363,8 @@ impl SmokescreenDetector {
             smokescreen_events: self.smokescreen_events,
             wave_bans: self.wave_bans,
             top_ports: ports,
+            top_proto_ports,
+            top_sources,
         }
     }
 }

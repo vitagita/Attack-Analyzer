@@ -244,6 +244,8 @@ fn test_smokescreen_cms_under_attack_and_subnet_agg() {
     assert_eq!(fs.smokescreen_events, 1);
     assert_eq!(fs.wave_bans, 1);
     assert!(!fs.top_ports.is_empty());
+    assert!(!fs.top_proto_ports.is_empty());
+    assert!(!fs.top_sources.is_empty());
 }
 
 #[test]

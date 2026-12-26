@@ -572,6 +572,16 @@
 
           <div class="card" style="margin-top:14px;">
             <div class="card-head">
+              <h2>📈 График PPS по узлам (Live)</h2>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;" id="ppsChartLegend"></div>
+            </div>
+            <div id="ppsChartWrap" style="width:100%;overflow-x:auto;">
+              <svg id="ppsChartSvg" viewBox="0 0 760 185" style="width:100%;height:185px;display:block;"></svg>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:14px;">
+            <div class="card-head">
               <h2>⚡ DDoS / FastNetMon (100–400 Gbps)</h2>
               <div style="display:flex;gap:6px;align-items:center;">
                 <span class="badge b-low mono" id="fnmModeBadge">signal_only</span>
@@ -1204,10 +1214,102 @@
         </tr>`).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;">Нет совпадений</td></tr>';
     }
 
+    const NODE_COLORS = ['#2dd4bf', '#38bdf8', '#a78bfa', '#fbbf24', '#fb7185', '#34d399', '#f472b6'];
+
+    function renderSparkline(history, color) {
+      if (!history || history.length < 2) {
+        return `<div class="dim mono" style="font-size:10px;padding:4px 0;">накопление точек PPS…</div>`;
+      }
+      const w = 240, h = 34, pad = 2;
+      const maxV = Math.max(10, ...history.map((p) => p.pps || 0));
+      const pts = history.map((p, i) => {
+        const x = pad + (i / (history.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((p.pps || 0) / maxV) * (h - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      });
+      const area = `${pad},${h - pad} ${pts.join(' ')} ${w - pad},${h - pad}`;
+      const dots = history.map((p, i) => {
+        if (!p.under_attack) return '';
+        const x = pad + (i / (history.length - 1)) * (w - pad * 2);
+        const y = h - pad - ((p.pps || 0) / maxV) * (h - pad * 2);
+        return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" fill="#fb7185" />`;
+      }).join('');
+      return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;height:34px;display:block;margin-top:4px;border-radius:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.12);">
+        <polygon points="${area}" fill="${color}" fill-opacity="0.16" />
+        <polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" />
+        ${dots}
+      </svg>`;
+    }
+
+    function renderClusterPpsChart(agents) {
+      const svg = $('ppsChartSvg');
+      const legend = $('ppsChartLegend');
+      if (!svg || !legend) return;
+      if (!agents.length) {
+        svg.innerHTML = `<text x="380" y="96" text-anchor="middle" fill="#64748b" font-size="12">Нет данных PPS от агентов</text>`;
+        legend.innerHTML = '';
+        return;
+      }
+      const W = 760, H = 185, pL = 48, pR = 14, pT = 14, pB = 24;
+      const plotW = W - pL - pR, plotH = H - pT - pB;
+      let maxPts = 0, maxPps = 10;
+      let minTs = Infinity, maxTs = -Infinity;
+      agents.forEach((a) => {
+        const hist = a.pps_history || [];
+        if (hist.length > maxPts) maxPts = hist.length;
+        hist.forEach((s) => {
+          if ((s.pps || 0) > maxPps) maxPps = s.pps;
+          const d = parseIsoSafe(s.ts);
+          const t = d ? d.getTime() : 0;
+          if (t && t < minTs) minTs = t;
+          if (t && t > maxTs) maxTs = t;
+        });
+      });
+      maxPps = Math.ceil(maxPps * 1.15);
+      const grid = [0, 0.5, 1].map((f) => {
+        const y = pT + plotH * (1 - f);
+        const v = Math.round(maxPps * f);
+        return `<line x1="${pL}" y1="${y.toFixed(1)}" x2="${W - pR}" y2="${y.toFixed(1)}" stroke="rgba(148,163,184,0.16)" stroke-dasharray="${f === 0 ? '' : '3,3'}" />
+          <text x="${pL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#94a3b8" font-size="10" class="mono">${v.toLocaleString('en-US')}</text>`;
+      }).join('');
+
+      const tStart = Number.isFinite(minTs) ? fmtTime(new Date(minTs).toISOString()) : '';
+      const tEnd = Number.isFinite(maxTs) ? fmtTime(new Date(maxTs).toISOString()) : '';
+      const xLabels = tStart ? `<text x="${pL}" y="${H - 6}" fill="#64748b" font-size="10" class="mono">${esc(tStart)}</text>
+        <text x="${W - pR}" y="${H - 6}" text-anchor="end" fill="#64748b" font-size="10" class="mono">${esc(tEnd)}</text>` : '';
+
+      const lines = [];
+      const legHtml = [];
+      agents.forEach((a, idx) => {
+        const col = NODE_COLORS[idx % NODE_COLORS.length];
+        const hist = a.pps_history || [];
+        const winMax = hist.reduce((m, s) => Math.max(m, s.pps || 0), 0);
+        legHtml.push(`<span class="pill mono" style="font-size:10.5px;padding:2px 7px;gap:5px;"><span class="dot" style="background:${col};width:7px;height:7px;"></span>${esc(a.agent_id)}: <strong>${(a.current_pps || 0).toLocaleString('en-US')}</strong> <span class="dim">max ${winMax.toLocaleString('en-US')}</span></span>`);
+        if (hist.length < 2) return;
+        const pts = hist.map((s, i) => {
+          const d = parseIsoSafe(s.ts);
+          const x = (Number.isFinite(minTs) && maxTs > minTs)
+            ? pL + (((d ? d.getTime() : minTs) - minTs) / (maxTs - minTs)) * plotW
+            : pL + (i / (hist.length - 1)) * plotW;
+          const y = pT + plotH * (1 - (s.pps || 0) / maxPps);
+          return { x, y, s };
+        });
+        const poly = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        const spikes = pts.filter((p) => p.s.under_attack).map((p) => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3" fill="#fb7185"><title>${esc(a.agent_id)} DDoS: ${p.s.pps} pps (${fmtTime(p.s.ts)})</title></circle>`).join('');
+        lines.push(`<polyline points="${poly}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><title>${esc(a.agent_id)} (max ${winMax} pps)</title></polyline>${spikes}`);
+      });
+
+      svg.innerHTML = maxPts < 2
+        ? `${grid}<text x="${pL + plotW / 2}" y="${pT + plotH / 2 + 4}" text-anchor="middle" fill="#64748b" font-size="12">Накопление истории PPS (обновляется каждые несколько секунд)…</text>`
+        : `${grid}${lines.join('')}${xLabels}`;
+      legend.innerHTML = legHtml.join('');
+    }
+
     function renderAgents(agents) {
       const online = agents.filter((a) => a.status === 'online').length;
       $('clusterSummaryPill').textContent = `${online} / ${agents.length} online`;
-      $('agentGrid').innerHTML = agents.map((a) => `
+      renderClusterPpsChart(agents);
+      $('agentGrid').innerHTML = agents.map((a, idx) => `
         <div class="agent-card ${a.revoked ? 'revoked' : ''}">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;">
             <div>
@@ -1220,10 +1322,14 @@
           <div class="mono muted" style="font-size:11.5px;">Local bans: <strong style="color:var(--rose);">${a.local_bans}</strong> • Events: ${a.events_reported}</div>
           <div class="mono muted" style="font-size:11.5px;">NFT drops: <strong style="color:var(--teal);">${(a.nft_drop_packets || 0).toLocaleString('en-US')} pkt</strong> (${a.nft_drop_bytes >= 1048576 ? (a.nft_drop_bytes / 1048576).toFixed(1) + ' MB' : (a.nft_drop_bytes >= 1024 ? (a.nft_drop_bytes / 1024).toFixed(1) + ' KB' : (a.nft_drop_bytes || 0) + ' B')})</div>
           <div class="mono muted" style="font-size:11.5px;">Traffic: <strong>${(a.current_pps || 0).toLocaleString('en-US')} pps</strong> <span class="dim">(peak ${(a.peak_pps || 0).toLocaleString('en-US')})</span> ${a.under_attack ? '<span class="badge b-crit">DDoS</span>' : ''}</div>
+          ${renderSparkline(a.pps_history || [], NODE_COLORS[idx % NODE_COLORS.length])}
           ${(() => {
             const w = a.wave;
             if (!w || !(w.peak_pps > 0 || a.under_attack)) return '';
-            const ports = (w.top_ports || []).slice(0, 3).map((p) => `:${p[0]} (${p[1]})`).join(', ');
+            const ports = (w.top_proto_ports && w.top_proto_ports.length)
+              ? w.top_proto_ports.slice(0, 4).map((p) => `${p[0]} (${p[1]})`).join(', ')
+              : (w.top_ports || []).slice(0, 3).map((p) => `:${p[0]} (${p[1]})`).join(', ');
+            const srcs = (w.top_sources || []).slice(0, 4).map((s) => `${s[0]} (${s[1]})`).join(', ');
             const evs = w.smokescreen_events || 0;
             const bans = w.wave_bans || 0;
             const hh = w.heavy_hitters_seen || 0;
@@ -1232,7 +1338,7 @@
             const verdict = (evs === 0 && bans === 0 && !a.under_attack)
               ? `<span style="color:var(--teal);">чистый всплеск (0 угроз)</span>`
               : `<span style="color:var(--amber);">событий: ${evs} • банов: ${bans}</span>`;
-            return `<div class="mono dim" style="font-size:10.5px;line-height:1.45;margin-top:2px;padding:4px 6px;border-radius:6px;background:rgba(148,163,184,0.06);">Пик${peakAt ? ' в ' + esc(peakAt) : ''}: ${pkt} pkt • ${verdict}${hh ? ` • HH: ${hh}` : ''}${ports ? `<br>Порты: ${esc(ports)}` : ''}</div>`;
+            return `<div class="mono dim" style="font-size:10.5px;line-height:1.45;margin-top:4px;padding:4px 6px;border-radius:6px;background:rgba(148,163,184,0.06);">Пик${peakAt ? ' в ' + esc(peakAt) : ''}: ${pkt} pkt • ${verdict}${hh ? ` • HH: ${hh}` : ''}${ports ? `<br>Порты: ${esc(ports)}` : ''}${srcs ? `<br>Топ IP: ${esc(srcs)}` : ''}</div>`;
           })()}
           <div class="mono dim" style="font-size:11px;">Last seen: ${esc(fmtTime(a.last_seen))}</div>
           ${a.revoked ? '' : `<button class="btn xs danger" data-revoke="${esc(a.agent_id)}">Revoke Token</button>`}
@@ -1333,11 +1439,14 @@
             : (topWave
               ? (() => {
                 const tw = topWave.wave;
-                const ports = (tw.top_ports || []).slice(0, 4).map((p) => `:${p[0]} (${p[1]})`).join(', ');
+                const ports = (tw.top_proto_ports && tw.top_proto_ports.length)
+                  ? tw.top_proto_ports.slice(0, 4).map((p) => `${p[0]} (${p[1]})`).join(', ')
+                  : (tw.top_ports || []).slice(0, 4).map((p) => `:${p[0]} (${p[1]})`).join(', ');
+                const srcs = (tw.top_sources || []).slice(0, 3).map((s) => `${s[0]} (${s[1]})`).join(', ');
                 const verdict = (tw.smokescreen_events || 0) === 0 && (tw.wave_bans || 0) === 0
                   ? 'чистый всплеск (0 угроз / 0 банов)'
                   : `событий: ${tw.smokescreen_events || 0}, банов: ${tw.wave_bans || 0}`;
-                return `Последний пик CMS (${topWave.agent_id}${tw.peak_at ? ', ' + fmtTime(tw.peak_at) : ''}): ${(tw.peak_pps || 0).toLocaleString('en-US')} pps • ${(tw.total_wave_packets || 0).toLocaleString('en-US')} pkt • ${verdict}${ports ? ' • порты: ' + ports : ''}`;
+                return `Последний пик CMS (${topWave.agent_id}${tw.peak_at ? ', ' + fmtTime(tw.peak_at) : ''}): ${(tw.peak_pps || 0).toLocaleString('en-US')} pps • ${(tw.total_wave_packets || 0).toLocaleString('en-US')} pkt • ${verdict}${ports ? ' • порты: ' + ports : ''}${srcs ? ' • топ IP: ' + srcs : ''}`;
               })()
               : 'Ожидание событий от FastNetMon или локального Smokescreen CMS…'));
       }

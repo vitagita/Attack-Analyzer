@@ -31,6 +31,16 @@ pub enum RunMode {
     Agent,
 }
 
+const MAX_PPS_HISTORY: usize = 60;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PpsSample {
+    pub ts: DateTime<Utc>,
+    pub pps: u64,
+    #[serde(default)]
+    pub under_attack: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AgentRecord {
     pub agent_id: String,
@@ -56,6 +66,8 @@ pub struct AgentRecord {
     pub peak_pps: u64,
     #[serde(default)]
     pub wave: Option<crate::analyzer::smokescreen::FloodWaveSummary>,
+    #[serde(default)]
+    pub pps_history: Vec<PpsSample>,
     pub revoked: bool,
     pub status: String,
 }
@@ -286,6 +298,7 @@ impl ClusterState {
                 current_pps: req.current_pps,
                 peak_pps: req.peak_pps,
                 wave: req.wave.clone(),
+                pps_history: Vec::with_capacity(MAX_PPS_HISTORY),
                 revoked: false,
                 status: "online".into(),
             });
@@ -308,6 +321,15 @@ impl ClusterState {
         rec.peak_pps = req.peak_pps;
         if req.wave.is_some() {
             rec.wave = req.wave.clone();
+        }
+        rec.pps_history.push(PpsSample {
+            ts: now,
+            pps: req.current_pps,
+            under_attack: req.under_attack,
+        });
+        if rec.pps_history.len() > MAX_PPS_HISTORY {
+            let drain = rec.pps_history.len() - MAX_PPS_HISTORY;
+            rec.pps_history.drain(0..drain);
         }
         rec.last_seen = now;
         rec.status = if rec.revoked {

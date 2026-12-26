@@ -326,8 +326,19 @@ impl PacketDetector {
         if engine.is_whitelisted_str(&src_str) {
             return None;
         }
-        let (under_attack, _est_pps) =
-            self.smokescreen.observe_packet(pkt.src_ip, pkt.dst_port, now);
+        let proto_label = match pkt.transport {
+            Transport::Tcp { flags } => {
+                if (flags & (TCP_SYN | TCP_ACK | TCP_RST | TCP_FIN)) == TCP_SYN {
+                    "syn"
+                } else {
+                    "tcp"
+                }
+            }
+            Transport::Udp => "udp",
+        };
+        let (under_attack, _est_pps) = self
+            .smokescreen
+            .observe_packet_proto(pkt.src_ip, pkt.dst_port, proto_label, now);
         let smoke_tag = if under_attack {
             " [SMOKESCREEN_SUSPECT]"
         } else {
