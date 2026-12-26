@@ -214,3 +214,39 @@ fn test_store_persists_telegram_policy() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn test_pps_chart_png_base64_and_ddos_cooldown() {
+    use obwg_attack_analyzer::cluster::{ClusterState, PpsSample, RunMode};
+    use obwg_attack_analyzer::server::chart::render_pps_chart_png;
+    use obwg_attack_analyzer::server::telegram::{base64_decode, base64_encode};
+    use std::time::Duration;
+
+    let now = Utc::now();
+    let hist = vec![
+        PpsSample { ts: now - chrono::Duration::seconds(18), pps: 120, under_attack: false },
+        PpsSample { ts: now - chrono::Duration::seconds(12), pps: 8400, under_attack: false },
+        PpsSample { ts: now - chrono::Duration::seconds(6), pps: 27500, under_attack: true },
+        PpsSample { ts: now, pps: 19200, under_attack: true },
+    ];
+    let png = render_pps_chart_png("edge-01", "FI", 19200, 27500, true, &hist);
+    assert!(png.starts_with(b"\x89PNG\r\n\x1a\n"));
+    assert!(png.windows(4).any(|w| w == b"IHDR"));
+    assert!(png.windows(4).any(|w| w == b"PLTE"));
+    assert!(png.windows(4).any(|w| w == b"IDAT"));
+    assert!(png.ends_with(b"IEND\xaeB`\x82"));
+
+    let b64 = base64_encode(&png);
+    let back = base64_decode(&b64).expect("base64 decode");
+    assert_eq!(back, png);
+
+    let cl = ClusterState::new(RunMode::Server, "tok".into(), "v1".into());
+    assert!(!cl.should_send_ddos_chart("edge-01", false, Duration::from_secs(300)));
+    assert!(cl.should_send_ddos_chart("edge-01", true, Duration::from_secs(300)));
+    assert!(!cl.should_send_ddos_chart("edge-01", true, Duration::from_secs(300)));
+    assert!(!cl.should_send_ddos_chart("edge-01", false, Duration::from_secs(300)));
+    // Still inside cooldown even after flapping
+    assert!(!cl.should_send_ddos_chart("edge-01", true, Duration::from_secs(300)));
+    // Zero cooldown allows immediate re-send
+    assert!(cl.should_send_ddos_chart("edge-01", true, Duration::ZERO));
+}

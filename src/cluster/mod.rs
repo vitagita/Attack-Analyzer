@@ -146,6 +146,7 @@ struct ClusterInner {
     agents: HashMap<String, AgentRecord>,
     deltas: Vec<BanDelta>,
     agent_ips: HashSet<String>,
+    ddos_chart_state: HashMap<String, (bool, Option<Instant>)>,
 }
 
 /// Central server cluster coordinator (003-agent-server-cluster).
@@ -172,6 +173,7 @@ impl ClusterState {
                 agents: HashMap::new(),
                 deltas: Vec::new(),
                 agent_ips: HashSet::new(),
+                ddos_chart_state: HashMap::new(),
             }),
         }
     }
@@ -340,6 +342,37 @@ impl ClusterState {
         rec.clone()
     }
 
+    /// Returns `true` when an agent transitions into `under_attack` or stays under attack
+    /// past `cooldown`, ensuring Telegram receives a PPS chart without spamming.
+    pub fn should_send_ddos_chart(
+        &self,
+        agent_id: &str,
+        under_attack: bool,
+        cooldown: Duration,
+    ) -> bool {
+        let now = Instant::now();
+        let mut g = self.inner.write().expect("cluster lock");
+        let entry = g
+            .ddos_chart_state
+            .entry(agent_id.to_string())
+            .or_insert((false, None));
+        let (was_ua, last_sent) = *entry;
+        if !under_attack {
+            entry.0 = false;
+            return false;
+        }
+        let elapsed_ok = last_sent
+            .map(|t| now.duration_since(t) >= cooldown)
+            .unwrap_or(true);
+        if (!was_ua || elapsed_ok) && elapsed_ok {
+            *entry = (true, Some(now));
+            true
+        } else {
+            entry.0 = true;
+            false
+        }
+    }
+
     pub fn list_agents(&self) -> Vec<AgentRecord> {
         let now = Utc::now();
         let ttl = self.online_ttl_secs.load(Ordering::Relaxed) as i64;
@@ -449,6 +482,54 @@ pub async fn handle_heartbeat(
         }
     }
     state.trigger_broadcast();
+
+    if state
+        .cluster
+        .should_send_ddos_chart(&rec.agent_id, rec.under_attack, Duration::from_secs(300))
+        && state.engine.config().telegram_alerts
+    {
+        let (tok, chat) = state.telegram_creds();
+        let base = state.telegram_api_base();
+        if !tok.is_empty() && !chat.is_empty() {
+            let rec_clone = rec.clone();
+            let cluster_clone = state.cluster.clone();
+            tokio::spawn(async move {
+                let png = crate::server::chart::render_pps_chart_png(
+                    &rec_clone.agent_id,
+                    &rec_clone.region,
+                    rec_clone.current_pps,
+                    rec_clone.peak_pps,
+                    rec_clone.under_attack,
+                    &rec_clone.pps_history,
+                );
+                let caption = crate::server::telegram::format_ddos_chart_caption(&rec_clone);
+                let client = reqwest::Client::builder()
+                    .timeout(Duration::from_secs(12))
+                    .build()
+                    .unwrap_or_else(|_| reqwest::Client::new());
+                match crate::server::telegram::send_telegram_photo_with_relay(
+                    &client,
+                    &cluster_clone,
+                    &base,
+                    &tok,
+                    &chat,
+                    &png,
+                    &caption,
+                )
+                .await
+                {
+                    Ok(via) => tracing::info!(
+                        "attack-analyzer: DDoS PPS chart sent for {} via {via}",
+                        rec_clone.agent_id
+                    ),
+                    Err(e) => tracing::warn!(
+                        "attack-analyzer: DDoS PPS chart failed for {}: {e}",
+                        rec_clone.agent_id
+                    ),
+                }
+            });
+        }
+    }
 
     let server_bv = if state.cluster.is_canary_allowed(&rec.agent_id) {
         state.cluster.bundle_version()

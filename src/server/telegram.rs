@@ -397,6 +397,243 @@ pub async fn send_telegram_message(
     }
 }
 
+pub fn base64_encode(input: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity((input.len() + 2) / 3 * 4);
+    for chunk in input.chunks(3) {
+        let b0 = chunk[0] as u32;
+        let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
+        let b2 = if chunk.len() > 2 { chunk[2] as u32 } else { 0 };
+        let n = (b0 << 16) | (b1 << 8) | b2;
+        out.push(T[((n >> 18) & 0x3F) as usize] as char);
+        out.push(T[((n >> 12) & 0x3F) as usize] as char);
+        out.push(if chunk.len() > 1 {
+            T[((n >> 6) & 0x3F) as usize] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            T[(n & 0x3F) as usize] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+pub fn base64_decode(input: &str) -> Result<Vec<u8>, String> {
+    fn val(b: u8) -> Result<u32, String> {
+        match b {
+            b'A'..=b'Z' => Ok((b - b'A') as u32),
+            b'a'..=b'z' => Ok((b - b'a' + 26) as u32),
+            b'0'..=b'9' => Ok((b - b'0' + 52) as u32),
+            b'+' => Ok(62),
+            b'/' => Ok(63),
+            _ => Err("invalid base64 character".into()),
+        }
+    }
+    let clean: Vec<u8> = input.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+    if clean.len() % 4 != 0 {
+        return Err("invalid base64 length".into());
+    }
+    let mut out = Vec::with_capacity(clean.len() / 4 * 3);
+    for c in clean.chunks(4) {
+        let a = val(c[0])?;
+        let b = val(c[1])?;
+        let pad2 = c[2] == b'=';
+        let pad3 = c[3] == b'=';
+        let c2 = if pad2 { 0 } else { val(c[2])? };
+        let c3 = if pad3 { 0 } else { val(c[3])? };
+        let n = (a << 18) | (b << 12) | (c2 << 6) | c3;
+        out.push(((n >> 16) & 0xFF) as u8);
+        if !pad2 {
+            out.push(((n >> 8) & 0xFF) as u8);
+        }
+        if !pad3 {
+            out.push((n & 0xFF) as u8);
+        }
+    }
+    Ok(out)
+}
+
+pub fn format_ddos_chart_caption(rec: &crate::cluster::AgentRecord) -> String {
+    let mut lines = vec![format!(
+        "DDoS / PPS alert: {} ({})",
+        rec.agent_id,
+        if rec.region.is_empty() {
+            "node"
+        } else {
+            &rec.region
+        }
+    )];
+    lines.push(format!(
+        "Now: {} pps | Peak: {} pps",
+        rec.current_pps, rec.peak_pps
+    ));
+    if let Some(w) = &rec.wave {
+        lines.push(format!(
+            "Wave: {} pkt | HH: {} | Events: {} | Bans: {}",
+            w.total_wave_packets, w.heavy_hitters_seen, w.smokescreen_events, w.wave_bans
+        ));
+        if !w.top_proto_ports.is_empty() {
+            let p: Vec<String> = w
+                .top_proto_ports
+                .iter()
+                .take(4)
+                .map(|(k, v)| format!("{k} ({v})"))
+                .collect();
+            lines.push(format!("Ports: {}", p.join(", ")));
+        } else if !w.top_ports.is_empty() {
+            let p: Vec<String> = w
+                .top_ports
+                .iter()
+                .take(4)
+                .map(|(k, v)| format!(":{k} ({v})"))
+                .collect();
+            lines.push(format!("Ports: {}", p.join(", ")));
+        }
+        if !w.top_sources.is_empty() {
+            let s: Vec<String> = w
+                .top_sources
+                .iter()
+                .take(4)
+                .map(|(ip, cnt)| format!("{ip} ({cnt})"))
+                .collect();
+            lines.push(format!("Top IP: {}", s.join(", ")));
+        }
+    }
+    lines.join("\n")
+}
+
+/// Sends a PNG chart via Telegram Bot API (`<api_base>/bot<token>/sendPhoto`) using RFC 7578 multipart
+/// with zero extra crate dependencies. Never leaks `bot_token` inside error strings.
+pub async fn send_telegram_photo(
+    client: &Client,
+    api_base: &str,
+    bot_token: &str,
+    chat_id: &str,
+    png_bytes: &[u8],
+    caption: &str,
+) -> Result<(), String> {
+    let tok = bot_token.trim();
+    let chat = chat_id.trim();
+    if tok.is_empty() || chat.is_empty() {
+        return Err("Telegram Bot Token или Chat ID не заданы".into());
+    }
+    let base = normalize_telegram_api_base(api_base);
+    let endpoint = format!("{base}/bot{tok}/sendPhoto");
+    let boundary = "----OBWGAttackAnalyzerChartBoundary7F3A";
+    let mut body = Vec::with_capacity(png_bytes.len() + caption.len() + 512);
+    body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"chat_id\"\r\n\r\n{chat}\r\n"
+        )
+        .as_bytes(),
+    );
+    if !caption.trim().is_empty() {
+        let cap: String = caption.chars().take(1000).collect();
+        body.extend_from_slice(
+            format!(
+                "--{boundary}\r\nContent-Disposition: form-data; name=\"caption\"\r\n\r\n{cap}\r\n"
+            )
+            .as_bytes(),
+        );
+    }
+    body.extend_from_slice(
+        format!(
+            "--{boundary}\r\nContent-Disposition: form-data; name=\"photo\"; filename=\"pps-chart.png\"\r\nContent-Type: image/png\r\n\r\n"
+        )
+        .as_bytes(),
+    );
+    body.extend_from_slice(png_bytes);
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+
+    let ctype = format!("multipart/form-data; boundary={boundary}");
+    match client
+        .post(&endpoint)
+        .header("Content-Type", ctype)
+        .body(body)
+        .send()
+        .await
+    {
+        Ok(resp) if resp.status().is_success() => Ok(()),
+        Ok(resp) => Err(format!("Telegram HTTP {}", resp.status())),
+        Err(e) => Err(format!(
+            "Telegram network error: {}",
+            redact_token(&e.to_string(), tok)
+        )),
+    }
+}
+
+/// Sends a PNG chart directly or via an online foreign cluster relay node.
+pub async fn send_telegram_photo_with_relay(
+    client: &Client,
+    cluster: &ClusterState,
+    api_base: &str,
+    bot_token: &str,
+    chat_id: &str,
+    png_bytes: &[u8],
+    caption: &str,
+) -> Result<String, String> {
+    let base = normalize_telegram_api_base(api_base);
+    match send_telegram_photo(client, &base, bot_token, chat_id, png_bytes, caption).await {
+        Ok(()) => return Ok("direct".into()),
+        Err(direct_err) => {
+            if !direct_err.starts_with("Telegram network error") {
+                return Err(direct_err);
+            }
+            let agents = cluster.list_agents();
+            let mut candidates: Vec<_> = agents
+                .into_iter()
+                .filter(|a| a.status == "online" && !a.remote_ip.trim().is_empty())
+                .collect();
+            candidates.sort_by_key(|a| if a.region.eq_ignore_ascii_case("RU") { 1 } else { 0 });
+
+            let photo_b64 = base64_encode(png_bytes);
+            let mut last_err = direct_err;
+            let relay_client = Client::builder()
+                .timeout(Duration::from_secs(15))
+                .no_proxy()
+                .build()
+                .unwrap_or_else(|_| client.clone());
+
+            for ag in candidates {
+                let url = format!("http://{}:9095/api/v1/cluster/telegram/relay", ag.remote_ip);
+                let payload = json!({
+                    "api_base": base,
+                    "bot_token": bot_token.trim(),
+                    "chat_id": chat_id.trim(),
+                    "text": caption,
+                    "caption": caption,
+                    "photo_b64": photo_b64,
+                });
+                match relay_client
+                    .post(&url)
+                    .bearer_auth(cluster.agent_token())
+                    .json(&payload)
+                    .send()
+                    .await
+                {
+                    Ok(resp) if resp.status().is_success() => {
+                        return Ok(format!("relay:{}", ag.agent_id));
+                    }
+                    Ok(resp) => {
+                        last_err = format!("relay {} HTTP {}", ag.agent_id, resp.status());
+                    }
+                    Err(e) => {
+                        last_err = format!(
+                            "relay {} failed: {}",
+                            ag.agent_id,
+                            redact_token(&e.to_string(), bot_token)
+                        );
+                    }
+                }
+            }
+            Err(last_err)
+        }
+    }
+}
+
 /// Tries direct Telegram delivery first; on network/timeout failure (e.g. ISP block in RU),
 /// automatically relays the alert through an online foreign edge agent over the encrypted OBWG tunnel.
 pub async fn send_telegram_with_relay(

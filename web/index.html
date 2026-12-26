@@ -1341,8 +1341,20 @@
             return `<div class="mono dim" style="font-size:10.5px;line-height:1.45;margin-top:4px;padding:4px 6px;border-radius:6px;background:rgba(148,163,184,0.06);">Пик${peakAt ? ' в ' + esc(peakAt) : ''}: ${pkt} pkt • ${verdict}${hh ? ` • HH: ${hh}` : ''}${ports ? `<br>Порты: ${esc(ports)}` : ''}${srcs ? `<br>Топ IP: ${esc(srcs)}` : ''}</div>`;
           })()}
           <div class="mono dim" style="font-size:11px;">Last seen: ${esc(fmtTime(a.last_seen))}</div>
-          ${a.revoked ? '' : `<button class="btn xs danger" data-revoke="${esc(a.agent_id)}">Revoke Token</button>`}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+            <button class="btn xs" data-send-chart="${esc(a.agent_id)}" title="Отправить текущий график PPS в Telegram">📊 В ТГ</button>
+            ${a.revoked ? '' : `<button class="btn xs danger" data-revoke="${esc(a.agent_id)}">Revoke Token</button>`}
+          </div>
         </div>`).join('') || '<div class="muted">Нет подключённых агентов</div>';
+      document.querySelectorAll('[data-send-chart]').forEach((btn) => btn.addEventListener('click', async () => {
+        const id = btn.dataset.sendChart;
+        btn.disabled = true;
+        try {
+          const r = await api('/api/v1/cluster/agents/' + encodeURIComponent(id) + '/send-chart', { method: 'POST' });
+          toast(`График ${id} отправлен в ТГ (${r.via}, ${Math.round((r.bytes || 0) / 1024)} KB)`);
+        } catch (e) { toast('Ошибка отправки графика: ' + e.message); }
+        finally { btn.disabled = false; }
+      }));
       document.querySelectorAll('[data-revoke]').forEach((btn) => btn.addEventListener('click', async () => {
         try {
           await api('/api/v1/cluster/agents/' + encodeURIComponent(btn.dataset.revoke), { method: 'DELETE' });

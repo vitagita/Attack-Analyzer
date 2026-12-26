@@ -1,3 +1,4 @@
+pub mod chart;
 pub mod deploy;
 pub mod fastnetmon;
 pub mod telegram;
@@ -92,7 +93,7 @@ impl AppState {
         self.is_valid_token(headers, None)
     }
 
-    fn telegram_creds(&self) -> (String, String) {
+    pub(crate) fn telegram_creds(&self) -> (String, String) {
         let (mut tok, mut chat) = self.store.telegram_settings();
         if tok.trim().is_empty() {
             tok = self.default_tg_token.clone();
@@ -103,7 +104,7 @@ impl AppState {
         (tok.trim().to_string(), chat.trim().to_string())
     }
 
-    fn telegram_api_base(&self) -> String {
+    pub(crate) fn telegram_api_base(&self) -> String {
         let saved = self.store.telegram_api_base();
         if !saved.trim().is_empty() {
             telegram::normalize_telegram_api_base(&saved)
@@ -481,6 +482,10 @@ pub fn build_router(opts: ServerOptions) -> (Router, Arc<AppState>) {
         )
         .route("/api/v1/cluster/agents", get(cluster::handle_list_agents))
         .route(
+            "/api/v1/cluster/agents/{id}/send-chart",
+            post(handle_send_agent_chart),
+        )
+        .route(
             "/api/v1/cluster/settings",
             get(handle_get_cluster_settings).put(handle_put_cluster_settings),
         )
@@ -836,7 +841,12 @@ struct TelegramRelayReq {
     api_base: String,
     bot_token: String,
     chat_id: String,
+    #[serde(default)]
     text: String,
+    #[serde(default)]
+    caption: String,
+    #[serde(default)]
+    photo_b64: String,
 }
 
 async fn handle_cluster_telegram_relay(
@@ -851,13 +861,94 @@ async fn handle_cluster_telegram_relay(
         ));
     }
     let client = reqwest::Client::builder()
-        .timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(12))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
-    telegram::send_telegram_message(&client, &req.api_base, &req.bot_token, &req.chat_id, &req.text)
+    if !req.photo_b64.trim().is_empty() {
+        let png = telegram::base64_decode(&req.photo_b64).map_err(|e| {
+            (
+                StatusCode::BAD_REQUEST,
+                Json(json!({"error": format!("invalid photo_b64: {e}")})),
+            )
+        })?;
+        let cap = if !req.caption.trim().is_empty() {
+            &req.caption
+        } else {
+            &req.text
+        };
+        telegram::send_telegram_photo(
+            &client,
+            &req.api_base,
+            &req.bot_token,
+            &req.chat_id,
+            &png,
+            cap,
+        )
         .await
         .map_err(|e| (StatusCode::BAD_GATEWAY, Json(json!({"error": e}))))?;
+    } else {
+        telegram::send_telegram_message(&client, &req.api_base, &req.bot_token, &req.chat_id, &req.text)
+            .await
+            .map_err(|e| (StatusCode::BAD_GATEWAY, Json(json!({"error": e}))))?;
+    }
     Ok(Json(json!({ "ok": true, "relayed": true })))
+}
+
+async fn handle_send_agent_chart(
+    State(state): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    require_auth(&state, &headers, None)?;
+    let rec = state
+        .cluster
+        .list_agents()
+        .into_iter()
+        .find(|a| a.agent_id == id)
+        .ok_or_else(|| {
+            (
+                StatusCode::NOT_FOUND,
+                Json(json!({"error": format!("agent '{id}' not found")})),
+            )
+        })?;
+    let (tok, chat) = state.telegram_creds();
+    if tok.is_empty() || chat.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({"error": "Telegram Bot Token или Chat ID не заданы"})),
+        ));
+    }
+    let base = state.telegram_api_base();
+    let png = chart::render_pps_chart_png(
+        &rec.agent_id,
+        &rec.region,
+        rec.current_pps,
+        rec.peak_pps,
+        rec.under_attack,
+        &rec.pps_history,
+    );
+    let caption = telegram::format_ddos_chart_caption(&rec);
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(12))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+    let via = telegram::send_telegram_photo_with_relay(
+        &client,
+        &state.cluster,
+        &base,
+        &tok,
+        &chat,
+        &png,
+        &caption,
+    )
+    .await
+    .map_err(|e| (StatusCode::BAD_GATEWAY, Json(json!({"error": e}))))?;
+    Ok(Json(json!({
+        "ok": true,
+        "agent_id": rec.agent_id,
+        "via": via,
+        "bytes": png.len(),
+    })))
 }
 
 async fn handle_telegram_digest_flush(
