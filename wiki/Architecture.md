@@ -1,0 +1,61 @@
+# Architecture
+
+The analyzer runs as one Pure Rust binary with three modes:
+
+- **Standalone**: local detection, firewall, persistence, UI, and API in one process
+- **Server**: cluster control plane, agent registry, ban delta journal, signature control, and UI
+- **Agent**: local-first detection and firewall control with periodic server synchronization
+
+```mermaid
+flowchart TD
+  Traffic[Network traffic] --> Packet[AF_PACKET or HTTPS mirror]
+  Packet --> Detector[L4, UDP, HTTP, and signature detectors]
+  Detector --> Engine[Engine and whitelist checks]
+  Engine -->|New ban| Firewall[nftables or iptables batch]
+  Engine --> Events[Event lanes and SSE]
+  Engine --> Cluster[Cluster report or ban delta]
+  Cluster --> Agents[Other agents]
+  Events --> Telegram[Telegram policy and digest]
+```
+
+## Detection flow
+
+1. Parse Ethernet/VLAN or raw IP frames.
+2. Detect TCP anomalies, UDP probes, plaintext HTTP, TLS metadata, or mirrored HTTPS requests.
+3. Normalize and evaluate input through the signature database.
+4. Enforce whitelist, learning, audit, and permanent-ban rules.
+5. Record the event and apply a local firewall ban when appropriate.
+6. Send events to SSE, Telegram, and cluster synchronization.
+
+## Core modules
+
+| Area | Responsibility |
+|---|---|
+| `src/analyzer/engine.rs` | Scoring, strikes, TTL, whitelist, event lanes |
+| `src/analyzer/ipset.rs` | IP/CIDR matching and overlap checks |
+| `src/analyzer/firewall.rs` | Batch nftables/iptables updates and counters |
+| `src/analyzer/sniffer.rs` | Passive Linux packet capture |
+| `src/analyzer/udp.rs` | UDP probe classification and mimicry |
+| `src/sigdb/` | Rule compilation, feeds, bundles, learning |
+| `src/cluster/` | Heartbeats, reports, deltas, and bundle distribution |
+| `src/server/` | REST, SSE, UI, Telegram, and cluster API |
+| `src/store/` | Atomic state persistence |
+
+## Security invariants
+
+- Loopback and RFC1918 ranges are never ban targets.
+- Whitelist checks cover configured CIDRs, trusted IPs, and registered agent addresses.
+- Permanent bans and longer TTL bans are never downgraded.
+- Audit and learning events do not count strikes or auto-ban targets.
+- Server auto-bans must be published through the cluster ban delta journal.
+- Packet drops from already banned IPs are counted as `dropped_by_nft`, not re-banned.
+- Bearer tokens are compared in constant time.
+
+## Operational buffers
+
+- `strikes`: bounded and short-lived
+- `events`: bounded ring buffer
+- `critical_incidents`: protected high-priority lane
+- `deltas`: bounded cluster journal with full-sync fallback
+- HTTPS inspection: maximum 64 KiB
+- Passive HTTP payload: maximum 2 KiB
