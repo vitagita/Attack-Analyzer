@@ -1,80 +1,85 @@
-# OBWG Attack Analyzer v2.0.0 (Pure Rust)
+# OBWG Attack Analyzer
 
 **语言 / Languages:** [Русский](README.md) · [English](README.en.md) · **中文** · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-基于 **Pure Rust**（零 Python）构建的自主高性能集群网络攻击分析器：`tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + 批量 `nftables` sets + 内置 **Liquid Stealth SOC v2** UI。
+一个用 Rust 编写的服务，用于检测网络扫描器、常见 Web 漏洞利用和暴力破解行为，并通过 `nftables` 封禁来源地址（缺少 `nft` 时回退到 `iptables`）。编译后为单个约 7–8 MB 的二进制文件，无 Python 或其他外部运行时依赖。
 
-## 概览与截图
-
-| 封面 | 集群架构 |
+| 概览 | 集群拓扑 |
 | :---: | :---: |
-| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+| ![OBWG Attack Analyzer](docs/images/hero-cover.jpg) | ![集群概览](docs/images/architecture-overview.jpg) |
 
-**超出 `under_attack_pps` 阈值时自动发送到 Telegram 的 PPS 图表示例（Pure Rust PNG）：**
+## 工作方式
 
-![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+同一个二进制文件支持以下三种运行模式（`--mode`）：
 
-## 核心特性 (v2.0.0)
+- `standalone` — 在单个进程内提供检测、防火墙、API 和 Web UI。
+- `server` — 中心节点，维护共享封禁列表、接收代理上报、分发特征包、发送 Telegram 告警并提供 Web UI。
+- `agent` — 边缘代理，检查本地流量并在本地更新 `nftables`；即使中心服务器暂时不可达也能继续工作。
 
-- **单一二进制文件支持 3 种模式：** `--mode standalone | server | agent`（Local-First 代理自治、防投毒 Anti-Poisoning、`ban_seq` 增量同步）。
-- **`sigdb` 特征库（`9 535` 条规则，`Ed25519` 签名 + `zstd 346 KB`）：** `70` 条内置规则 + **8 个外部情报源**（**CISA KEV**、**Nuclei**、**ET Open**、**Abuse.ch Feodo Tracker**、**Spamhaus DROP**、**OWASP CRS 913–944**、**Neo23x0/signature-base**）— Stage 0–5 SIMD `aho-corasick` + 线性时间 `regex-automata`（`100k CVE`：`p50 = 0.33 µs`）、FP Safety Gate、`overrides.json`、回滚、灰度发布以及每日 `04:15 UTC` 的 `systemd` 定时器。
-- **Linux `AF_PACKET` 被动传感器（`--sniff`、`--sniff-autoban`）：** 捕获所有网络接口（`SOCK_RAW`、`ETH_P_ALL`），解析 Ethernet II/VLAN/Raw-L3/HTTP，检测 TCP XMAS/NULL/SYN-FIN/SYN 扫描和高置信度 UDP 扫描器（`dpi_active_probe`、`:443` 上的 RFC 9000 GREASE `quic_scanner_probe`、`sip_scanner`、`http_udp_scanner`）。
-- **批量 `nftables` 防火墙（`--firewall`）：** `inet attack_analyzer` 表（`priority -10`），O(1) 集合 `whitelist_v4/v6` 和 `blocked_v4/v6`（`flags interval, timeout`），每 `5s` 轮询一次 **`counter drop`** 并按节点上报遥测，CIDR 重叠保护、逐行重试以及 `iptables`/`ip6tables` 回退。来自已封禁 IP 的重复数据包标记为 `dropped_by_nft` 且不覆盖 TTL。
-- **智能 Telegram 告警：** 直连 Bot API + 通过海外集群节点自动中继（`POST /api/v1/cluster/telegram/relay`），为纯俄罗斯集群提供可配置的 `telegram_api_base`（`ATTACK_ANALYZER_TG_API_BASE`），日志令牌脱敏，按级别/类别路由策略（`immediate` / `digest` / `off` / `inherit`），以及每小时 `dropped_by_nft` 汇总（支持手动 `POST /api/v1/telegram/digest/flush`）。
-- **自学习与服务日志分析（`005`）：** 一键反馈（**“✓ 非攻击”** / **“⚠ 确认攻击”**）、自定义 `allow_paths.json`（防绕过保护）、FP Safety Gate 中的 `clean_corpus.json`、内置 Pure Rust `tail -F` 日志监控器（`nginx`/`angie`、带 15m 信任窗口的 `sshd_sftp`、基于线性 `regex-automata` 的 `custom`）、`--learn-log` 干跑校准和 `Learning Mode`（24–72 小时）。
-- **面向 Nginx/Angie 的 fail-open HTTPS（`:443`）镜像：** `POST /api/v1/inspect`（`204 No Content`，超时 `50ms/100ms`，请求体上限 `64 KB`）。
-- **Smokescreen DDoS 防护：** 独立受保护的 `critical_incidents` 缓冲区和优先 Telegram 通道（`biased;`）。
-- **不可破坏的白名单：** 默认内置保护 `127.0.0.0/8`、`::1`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`，以及用户配置的 `whitelist_cidrs`、`trusted_ips` 和所有节点 IP。文档子网 `203.0.113.0/24` 和 `198.51.100.0/24` 仅作为测试/运营商地址示例，只有在加入 `ATTACK_ANALYZER_WHITELIST` 或 `whitelist_cidrs` 后才会受到保护。
-- **Liquid Stealth SOC v2 UI（`web/index.html`）：** 5 节点实时拓扑、等距圆柱投影世界地图、带 `NFT DROP` / `BANNED` / `AUDIT` 标签的 Live Terminal、KPI 与节点卡片上的 `NFT drops` 计数器、情报源/规则包管理、Telegram 告警策略卡片、批量 IP/CIDR 封禁、SIMD Playground 以及实时 SSE。
+## 包含内容
 
-## 文档
+- **特征库（`sigdb`）**：70 条内置规则加外部情报源（CISA KEV、Nuclei、ET Open、Abuse.ch Feodo Tracker、Spamhaus DROP、OWASP CRS 913–944、Neo23x0/signature-base）。匹配基于 `aho-corasick` 和线性时间 `regex-automata`（无 ReDoS）。规则包使用 `Ed25519` 签名、`zstd` 压缩，支持本地 `overrides.json`、灰度发布与回滚。
+- **数据包传感器（`AF_PACKET`，Linux）**：在所有接口或指定 `--iface` 上被动抓包。检测 TCP 扫描（SYN、XMAS、NULL、SYN+FIN）、UDP 探测（DPI/QUIC/SIP/HTTP）以及放大探测（NTP、SNMP、SSDP、Memcached、DNS `ANY`）。同时解析 TLS `ClientHello`（`SNI`、`JA3`、`JA4`）和 L7 探测（SSH、Redis、Docker API、SMB、RDP）。内置可选诱饵端口和 NetFlow v5/v9/IPFIX 采集器。
+- **防火墙（`nftables`）**：批量更新带超时和 `counter drop` 计数的 `blocked_v4`/`blocked_v6` 集合；若系统没有 `nft`，则回退至 `iptables`/`ip6tables`。已被封禁 IP 的重复数据包不会延长 TTL，并计入 `dropped_by_nft`。
+- **PPS 峰值追踪**：使用固定 128 KB 的 Count-Min Sketch 和 16 槽位的 Space-Saving Top-K 追踪器监控 `--under-attack-pps`。触发后，波次摘要会记录排名前列的 `port/proto`、来源地址、检测事件与已执行的封禁。UI 实时显示各节点 PPS 图表，Telegram 会自动收到 PNG 图表。可选的 `/24` 聚合（`--auto-agg-24-threshold`）可在多个不同攻击源出现后封禁对应子网。
+- **HTTPS 与日志检测**：支持 Nginx/Angie 的 fail-open `:443` 请求镜像（`POST /api/v1/inspect`，始终返回 `204`），内置针对服务日志的 `tail -F` 监控器（Nginx/Angie、SSH/SFTP、FreePBX/Asterisk、FreeSWITCH、邮件服务、数据库、自定义正则），并提供不执行封禁的 `Learning Mode` 用于校准。
+- **白名单**：默认始终保护回环和 RFC1918 网段（`127.0.0.0/8`、`::1`、`10.0.0.0/8`、`172.16.0.0/12`、`192.168.0.0/16`）、受信任 IP 以及已注册的代理 IP。公网运营商子网（包括 `203.0.113.0/24` 等文档示例）只有在通过 `ATTACK_ANALYZER_WHITELIST` 或 `whitelist_cidrs` 添加后才会受保护。
+- **Telegram 告警**：支持直连 Bot API、自定义 `telegram_api_base`，或通过海外集群代理中继。可按严重程度/类别设置路由（`immediate`、`digest`、`off`），重复的 `dropped_by_nft` 命中会归并到周期性摘要中。
+- **FastNetMon（100–400 Gbps）**：支持 FastNetMon Community 和 Advanced 的 Webhook 集成，提供 `signal_only`（默认）或 `sync_bans` 模式，带速率限制、受保护前缀以及可选的经由代理中继。
 
-- **[Wiki](wiki/Home.md)** — 安装、配置、集群、API 与运维指南索引 *（英语）*
-- **[docs/architecture.md](docs/architecture.md)** — 架构、Mermaid 图、5 节点生产拓扑、不变量、模块与性能 *（俄语）*
-- **[docs/tech-stack.md](docs/tech-stack.md)** — 技术栈、`Cargo.toml` 依赖、`musl` 交叉编译与操作系统兼容矩阵 *（俄语）*
-- **[docs/protocols.md](docs/protocols.md)** — 完整 REST/SSE API 契约（22 个端点）、集群协议、Nginx 镜像、`AF_PACKET`、`nftables`、文件格式与 `ENV` *（俄语）*
-- **[AGENTS.md](AGENTS.md)** — AI 代理与开发者指南、规范状态和运维规则 *（俄语）*
-- **[docs/agent-https-protection-notes.md](docs/agent-https-protection-notes.md)** — HTTPS 防护说明（Nginx / Angie / Apache）*（俄语）*
-- **[docs/legacy-os-compatibility-plan.md](docs/legacy-os-compatibility-plan.md)** — CentOS 6 和 FreeBSD 8+ 兼容计划 *（俄语）*
+![Telegram PPS 图表示例](docs/images/telegram-pps-chart.png)
 
-## 规范（`specs/`）
+## 限制
 
-- [`001-attack-analyzer-core`](specs/001-attack-analyzer-core/spec.md) — 已实现
-- [`002-exploit-signature-db`](specs/002-exploit-signature-db/spec.md) — 已实现（[知识库](specs/002-exploit-signature-db/knowledge-base.md)、[性能架构](specs/002-exploit-signature-db/performance-architecture.md)）
-- [`003-agent-server-cluster`](specs/003-agent-server-cluster/spec.md) — 已实现
-- [`004-tcp-udp-packet-sensor`](specs/004-tcp-udp-packet-sensor/spec.md) — 已实现（`AF_PACKET`、`nftables counter drop`、TLS `JA3`/`JA4`、L7 解码器、Smokescreen CMS、NetFlow v5/v9/IPFIX、诱饵端口）
-- [`005-self-learning-and-log-watch`](specs/005-self-learning-and-log-watch/spec.md) — 已实现（`allow_paths.json`、`clean_corpus.json`、`log_watches.json`、`--learn-log`、`Learning Mode`、集群 `all` 模式）
-- [`006-fastnetmon-carrier-integration`](specs/006-fastnetmon-carrier-integration/spec.md) — 已实现（面向 100–400 Gbps 的 FastNetMon Community/Advanced 集成）
+- 它**无法独自吸收大流量 DDoS**。保护链路容量需要上游清洗（带 BGP RTBH/FlowSpec 的 FastNetMon 或运营商流量清洗）。
+- 单纯的高 PPS 不会触发封禁；只有命中特征规则或 L4 启发式规则的地址才会被封禁。
+- `AF_PACKET` 和 `nftables` 仅限 Linux。Windows 构建支持 HTTP/API、特征匹配、日志校准以及不含原始抓包的 `agent` 模式。
 
 ## 快速开始
 
+将 [`.env.example`](.env.example) 复制为 `.env`（或权限为 `0600` 的 `/etc/attack-analyzer.env`），然后设置令牌和 `ATTACK_ANALYZER_WHITELIST`。
+
 ```bash
-# 检查、测试和发布构建
+# 测试并构建
 cargo test --offline --all-targets
 cargo build --release --offline
 
-# 本地运行（开发）
+# 本地运行以供评估
 ./target/release/attack-analyzer --http 127.0.0.1:9095 --no-auth --state ./data/state.json
 
-# 生产环境：中心服务器
+# 中心服务器
 ATTACK_ANALYZER_MODE=server \
 ATTACK_ANALYZER_TOKEN="<ADMIN_TOKEN>" \
 ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ./target/release/attack-analyzer --http 0.0.0.0:777 --state /var/lib/attack-analyzer/state.json
 
-# 生产环境：边缘代理（Linux root）
+# Linux 边缘代理（需要 root 或 CAP_NET_RAW + CAP_NET_ADMIN）
 ATTACK_ANALYZER_MODE=agent \
 ATTACK_ANALYZER_SERVER_URL="http://10.0.0.1:777" \
 ATTACK_ANALYZER_AGENT_ID="edge-01" \
 ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
+ATTACK_ANALYZER_IFACE="eth0" \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ./target/release/attack-analyzer --http 0.0.0.0:9095 --udp 0.0.0.0:51821 --sniff --sniff-autoban --firewall
 ```
 
-完整 API 和环境变量清单：**[docs/protocols.md](docs/protocols.md)**。
+## 文档
 
-### 规范与文档
-- [`specs/004-tcp-udp-packet-sensor/spec.md`](specs/004-tcp-udp-packet-sensor/spec.md) — `AF_PACKET`、TLS `JA3`/`JA4`、L7 解码器、Smokescreen CMS、NetFlow v5/v9/IPFIX、诱饵端口
-- [`specs/005-self-learning-and-log-watch/spec.md`](specs/005-self-learning-and-log-watch/spec.md) — 自学习、`allow_paths.json`、`log_watches.json`、集群 `all` 模式
-- [`specs/006-fastnetmon-carrier-integration/spec.md`](specs/006-fastnetmon-carrier-integration/spec.md) — 运营商级 FastNetMon 集成（100–400 Gbps）
-- [`docs/fastnetmon-integration.md`](docs/fastnetmon-integration.md) — FastNetMon Community & Advanced 配置指南
-- [`.env.example`](.env.example) — 环境变量模板（密钥和真实 IP 绝不存入 Git）
+- [Wiki](wiki/Home.md) — 安装、配置、API 和排障指南。
+- [docs/architecture.md](docs/architecture.md) — 进程设计、数据包流向、不变量和模块映射*（俄语）*。
+- [docs/tech-stack.md](docs/tech-stack.md) — 依赖项、`musl` 交叉编译和操作系统支持*（俄语）*。
+- [docs/protocols.md](docs/protocols.md) — REST/SSE API、集群协议、Nginx 镜像、`nftables`、文件格式和环境变量*（俄语）*。
+- [docs/fastnetmon-integration.md](docs/fastnetmon-integration.md) — FastNetMon Community 和 Advanced 配置说明*（俄语）*。
+- [docs/agent-https-protection-notes.md](docs/agent-https-protection-notes.md) — HTTPS 镜像说明*（俄语）*。
+- [docs/legacy-os-compatibility-plan.md](docs/legacy-os-compatibility-plan.md) — CentOS 6 和 FreeBSD 8+ 说明*（俄语）*。
+- [AGENTS.md](AGENTS.md) — 仓库约定和规范状态*（俄语）*。
+
+## 规范（`specs/`）
+
+- [`001-attack-analyzer-core`](specs/001-attack-analyzer-core/spec.md) — 核心引擎、HTTP/UDP 陷阱、防火墙
+- [`002-exploit-signature-db`](specs/002-exploit-signature-db/spec.md) — 特征库和规则包（[知识库](specs/002-exploit-signature-db/knowledge-base.md)、[性能](specs/002-exploit-signature-db/performance-architecture.md)）
+- [`003-agent-server-cluster`](specs/003-agent-server-cluster/spec.md) — server/agent 集群与 SSH 部署
+- [`004-tcp-udp-packet-sensor`](specs/004-tcp-udp-packet-sensor/spec.md) — `AF_PACKET`、TLS `JA3`/`JA4`、L7 解码器、Count-Min Sketch、NetFlow/IPFIX、诱饵端口
+- [`005-self-learning-and-log-watch`](specs/005-self-learning-and-log-watch/spec.md) — `allow_paths.json`、日志校准、`Learning Mode`
+- [`006-fastnetmon-carrier-integration`](specs/006-fastnetmon-carrier-integration/spec.md) — FastNetMon 集成

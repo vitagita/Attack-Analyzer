@@ -1,88 +1,93 @@
 <div dir="rtl">
 
-# OBWG Attack Analyzer v2.0.0 (Pure Rust)
+# OBWG Attack Analyzer
 
 **اللغات / Languages:** [Русский](README.md) · [English](README.en.md) · [中文](README.zh-CN.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português](README.pt-BR.md) · **العربية** · [हिन्दी](README.hi.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
-محلل مستقل وعالي الأداء لهجمات الشبكة ضمن عنقود خوادم، مبني بالكامل بلغة **Pure Rust** (بدون Python): `tokio` + `axum` + SIMD `aho-corasick` + `regex-automata` + `ipnet` + Linux `AF_PACKET` + مجموعات `nftables` المجمعة + واجهة **Liquid Stealth SOC v2** المدمجة.
+خدمة بلغة Rust تكتشف ماسحات الشبكة وثغرات الويب الشائعة ومحاولات القوة الغاشمة، ثم تحظر العناوين المسيئة عبر `nftables` (مع الرجوع إلى `iptables` عند عدم توفره). تُجمَّع في ملف تنفيذي واحد بحجم يقارب ~7–8 MB دون Python أو اعتماديات وقت تشغيل خارجية.
 
-## نظرة عامة ولقطات
-
-| الغلاف | بنية العنقود |
+| نظرة عامة | تخطيط العنقود |
 | :---: | :---: |
-| ![OBWG Attack Analyzer Cover](docs/images/hero-cover.jpg) | ![OBWG Attack Analyzer Architecture](docs/images/architecture-overview.jpg) |
+| ![OBWG Attack Analyzer](docs/images/hero-cover.jpg) | ![Cluster overview](docs/images/architecture-overview.jpg) |
 
-**مثال على رسم PPS البياني (PNG بلغة Pure Rust) يُرسل تلقائياً إلى Telegram عند تجاوز `under_attack_pps`:**
+## كيف يعمل
 
-![Telegram DDoS PPS Chart](docs/images/telegram-pps-chart.png)
+يعمل الملف التنفيذي نفسه بأحد الأوضاع الثلاثة (`--mode`):
 
-## المزايا الرئيسية (v2.0.0)
+- `standalone` — الكشف وجدار الحماية وواجهة API وواجهة الويب في عملية واحدة.
+- `server` — العقدة المركزية التي تحتفظ بقائمة الحظر المشتركة، وتستقبل تقارير الوكلاء، وتوزّع حزم التوقيعات، وترسل تنبيهات Telegram، وتقدّم واجهة الويب.
+- `agent` — وكيل طرفي يفحص حركة المرور المحلية ويحدّث `nftables` محلياً، حتى لو كان الخادم المركزي غير متاح مؤقتاً.
 
-- **ملف تنفيذي واحد بـ 3 أوضاع:** `--mode standalone | server | agent` (استقلالية Local-First للوكلاء، حماية Anti-Poisoning، ومزامنة الفروقات `ban_seq`).
-- **قاعدة بيانات التوقيعات `sigdb` (`9,535` قاعدة، موقّعة بـ `Ed25519` + `zstd 346 KB`):** `70` قاعدة مدمجة + **8 مصادر خارجية** (**CISA KEV**، **Nuclei**، **ET Open**، **Abuse.ch Feodo Tracker**، **Spamhaus DROP**، **OWASP CRS 913–944**، **Neo23x0/signature-base**) — Stage 0–5 SIMD `aho-corasick` + `regex-automata` خطي (`100k CVE`: `p50 = 0.33 µs`)، بوابة FP Safety Gate، `overrides.json`، التراجع (rollback)، نشر canary، ومؤقت `systemd` يومي عند `04:15 UTC`.
-- **مستشعر Linux `AF_PACKET` السلبي (`--sniff`, `--sniff-autoban`):** يلتقط جميع واجهات الشبكة (`SOCK_RAW`، `ETH_P_ALL`)، ويحلل Ethernet II/VLAN/Raw-L3/HTTP، ويكتشف فحوصات TCP XMAS/NULL/SYN-FIN/SYN وماسحات UDP عالية الموثوقية (`dpi_active_probe`، وRFC 9000 GREASE `quic_scanner_probe` على `:443`، و`sip_scanner`، و`http_udp_scanner`).
-- **جدار حماية `nftables` مجمّع (`--firewall`):** جدول `inet attack_analyzer` (`priority -10`)، مجموعات O(1) باسم `whitelist_v4/v6` و`blocked_v4/v6` (`flags interval, timeout`)، و**`counter drop`** يُستطلع كل `5s` مع قياسات لكل وكيل، وحماية من تداخل CIDR، وإعادة المحاولة لكل سطر، والرجوع إلى `iptables`/`ip6tables`. تُوسم الحزم المتكررة من العناوين المحظورة بـ `dropped_by_nft` دون الكتابة فوق TTL.
-- **إشعارات Telegram الذكية:** اتصال مباشر بـ Bot API + ترحيل تلقائي عبر عقد العنقود الخارجية (`POST /api/v1/cluster/telegram/relay`)، وإمكانية ضبط `telegram_api_base` (`ATTACK_ANALYZER_TG_API_BASE`) للعناقيد الموجودة داخل روسيا فقط، وإخفاء الرموز في السجلات، وسياسة توجيه حسب المستوى/الفئة (`immediate` / `digest` / `off` / `inherit`)، وملخص ساعي لـ `dropped_by_nft` (إضافة إلى `POST /api/v1/telegram/digest/flush` اليدوي).
-- **التعلم الذاتي وتحليل سجلات الخدمات (`005`):** تقييم بنقرة واحدة (**"✓ ليس هجوماً"** / **"⚠ تأكيد الهجوم"**)، وملف `allow_paths.json` مخصص (مع حماية ضد التحايل)، و`clean_corpus.json` في FP Safety Gate، ومراقب سجلات Pure Rust `tail -F` مدمج (`nginx`/`angie`، و`sshd_sftp` مع نافذة ثقة 15m، و`custom` عبر `regex-automata` خطي)، ومعايرة تجريبية `--learn-log`، ووضع `Learning Mode` (24–72 ساعة).
-- **مرآة HTTPS (`:443`) بنمط fail-open لـ Nginx/Angie:** `POST /api/v1/inspect` (`204 No Content`، مهل `50ms/100ms`، حجم جسم حتى `64 KB`).
-- **حماية ضد هجمات DDoS المموّهة (Smokescreen):** ذاكرة مؤقتة محمية مخصصة `critical_incidents` وقناة Telegram ذات أولوية (`biased;`).
-- **قائمة بيضاء غير قابلة للكسر:** تتم حماية `127.0.0.0/8` و`::1` و`10.0.0.0/8` و`172.16.0.0/12` و`192.168.0.0/16` افتراضياً، إضافة إلى `whitelist_cidrs` و`trusted_ips` وعناوين IP لجميع الوكلاء. الشبكات الفرعية التوثيقية `203.0.113.0/24` و`198.51.100.0/24` هي أمثلة لعناوين الاختبار/المشغّل ولا تُحمى إلا بعد إضافتها إلى `ATTACK_ANALYZER_WHITELIST` أو `whitelist_cidrs`.
-- **واجهة Liquid Stealth SOC v2 (`web/index.html`):** طوبولوجيا حية لـ 5 عقد، وخريطة عالم متساوية المستطيلات، وLive Terminal بشارات `NFT DROP` / `BANNED` / `AUDIT`، وعدادات `NFT drops` على مؤشرات الأداء وبطاقات الوكلاء، وإدارة المصادر/الحزم، وبطاقة سياسة إشعارات Telegram، وحظر دفعي لـ IP/CIDR، وSIMD Playground، وSSE في الوقت الفعلي.
+## ما يتضمنه
 
-## التوثيق
+- **قاعدة بيانات التوقيعات (`sigdb`)**: 70 قاعدة مدمجة بالإضافة إلى خلاصات خارجية (CISA KEV، Nuclei، ET Open، Abuse.ch Feodo Tracker، Spamhaus DROP، OWASP CRS 913–944، Neo23x0/signature-base). تعتمد المطابقة على `aho-corasick` و`regex-automata` بزمن خطي (دون ReDoS). الحزم موقّعة بـ `Ed25519` ومضغوطة بـ `zstd`، مع دعم `overrides.json` المحلي وطرح canary والتراجع.
+- **مستشعر الحزم (`AF_PACKET`، Linux)**: التقاط سلبي عبر جميع الواجهات أو عبر `--iface` محددة. يكتشف مسوحات TCP (SYN، XMAS، NULL، SYN+FIN)، وفحوصات UDP (DPI/QUIC/SIP/HTTP)، وفحوصات التضخيم (NTP، SNMP، SSDP، Memcached، DNS `ANY`). يحلّل أيضاً TLS `ClientHello` (`SNI`، `JA3`، `JA4`) وفحوصات L7 (SSH، Redis، Docker API، SMB، RDP). يتضمن منافذ فخية اختيارية ومجمّع NetFlow v5/v9/IPFIX مدمجاً.
+- **جدار الحماية (`nftables`)**: تحديثات مجمّعة لمجموعتي `blocked_v4`/`blocked_v6` مع مهل زمنية وعدادات `counter drop`، مع الرجوع إلى `iptables`/`ip6tables` إذا كان `nft` غير موجود. لا تمدّد الحزم المتكررة من عناوين IP المحظورة مدة TTL وتُحتسب ضمن `dropped_by_nft`.
+- **تتبّع ارتفاعات PPS**: يراقب Count-Min Sketch ثابت بحجم 128 KB ومتتبّع Space-Saving Top-K بـ 16 خانة قيمة `--under-attack-pps`. عند التفعيل، يسجّل ملخص الموجة أبرز أزواج `port/proto`، وأكثر المصادر نشاطاً، والأحداث المكتشفة، وقرارات الحظر المطبّقة. تعرض الواجهة مخططات PPS مباشرة لكل عقدة، ويستلم Telegram رسم PNG تلقائياً. يتيح تجميع `/24` الاختياري (`--auto-agg-24-threshold`) حظر الشبكات الفرعية بعد تكرار عدة مهاجمين مختلفين.
+- **فحص HTTPS والسجلات**: نسخ احتياطي fail-open لطلبات `:443` من Nginx/Angie (`POST /api/v1/inspect`، يعيد دائماً `204`)، ومراقبو `tail -F` مدمجون لسجلات الخدمات (Nginx/Angie، SSH/SFTP، FreePBX/Asterisk، FreeSWITCH، البريد، قواعد البيانات، وتعبيرات نمطية مخصصة)، ووضع `Learning Mode` دون حظر لأغراض المعايرة.
+- **القائمة البيضاء**: تبقى عناوين loopback ونطاقات RFC1918 (`127.0.0.0/8`، `::1`، `10.0.0.0/8`، `172.16.0.0/12`، `192.168.0.0/16`) وعناوين IP الموثوقة وعناوين IP الخاصة بالوكلاء المسجّلين محمية دائماً. أما الشبكات الفرعية العامة للمشغّلين (بما في ذلك أمثلة التوثيق مثل `203.0.113.0/24`) فلا تُحمى إلا عند إضافتها عبر `ATTACK_ANALYZER_WHITELIST` أو `whitelist_cidrs`.
+- **تنبيهات Telegram**: عبر Bot API مباشرة، أو `telegram_api_base` مخصص، أو الترحيل عبر وكيل خارجي في العنقود. يمكن ضبط التوجيه حسب الخطورة/الفئة (`immediate`، `digest`، `off`)، وتُجمَّع ضربات `dropped_by_nft` المتكررة في ملخصات دورية.
+- **FastNetMon (100–400 Gbps)**: تكامل عبر webhook لكل من FastNetMon Community وAdvanced بوضع `signal_only` (الافتراضي) أو `sync_bans`، مع تحديد معدل الطلبات، والبادئات المحمية، والترحيل الاختياري عبر الوكلاء.
 
-- **[Wiki](wiki/Home.md)** — خريطة أدلة التثبيت والإعداد والعنقود وAPI والتشغيل *(بالإنجليزية)*
-- **[docs/architecture.md](docs/architecture.md)** — البنية المعمارية، مخططات Mermaid، طوبولوجيا الإنتاج ذات 5 عقد، الثوابت، الوحدات والأداء *(بالروسية)*
-- **[docs/tech-stack.md](docs/tech-stack.md)** — حزمة التقنيات، اعتماديات `Cargo.toml`، الترجمة المتقاطعة `musl` ومصفوفة توافق أنظمة التشغيل *(بالروسية)*
-- **[docs/protocols.md](docs/protocols.md)** — عقد REST/SSE API الكامل (22 نقطة نهاية)، بروتوكول العنقود، مرآة Nginx، `AF_PACKET`، `nftables`، صيغ الملفات و`ENV` *(بالروسية)*
-- **[AGENTS.md](AGENTS.md)** — دليل وكلاء الذكاء الاصطناعي والمطورين، حالة المواصفات والقواعد التشغيلية *(بالروسية)*
-- **[docs/agent-https-protection-notes.md](docs/agent-https-protection-notes.md)** — ملاحظات حول حماية HTTPS (Nginx / Angie / Apache) *(بالروسية)*
-- **[docs/legacy-os-compatibility-plan.md](docs/legacy-os-compatibility-plan.md)** — خطة دعم CentOS 6 وFreeBSD 8+ *(بالروسية)*
+![مثال على رسم PPS البياني في Telegram](docs/images/telegram-pps-chart.png)
 
-## المواصفات (`specs/`)
+## القيود
 
-- [`001-attack-analyzer-core`](specs/001-attack-analyzer-core/spec.md) — منفّذ
-- [`002-exploit-signature-db`](specs/002-exploit-signature-db/spec.md) — منفّذ ([قاعدة المعرفة](specs/002-exploit-signature-db/knowledge-base.md)، [بنية الأداء](specs/002-exploit-signature-db/performance-architecture.md))
-- [`003-agent-server-cluster`](specs/003-agent-server-cluster/spec.md) — منفّذ
-- [`004-tcp-udp-packet-sensor`](specs/004-tcp-udp-packet-sensor/spec.md) — منفّذ (`AF_PACKET`، `nftables counter drop`، بصمة TLS `JA3`/`JA4`، محللات L7، Smokescreen CMS، NetFlow v5/v9/IPFIX، منافذ فخية)
-- [`005-self-learning-and-log-watch`](specs/005-self-learning-and-log-watch/spec.md) — منفّذ (`allow_paths.json`، `clean_corpus.json`، `log_watches.json`، `--learn-log`، `Learning Mode`، وضع العنقود `all`)
-- [`006-fastnetmon-carrier-integration`](specs/006-fastnetmon-carrier-integration/spec.md) — منفّذ (التكامل مع FastNetMon Community/Advanced لسرعات 100–400 Gbps)
+- **لا يمتص هجمات DDoS الحجمية بمفرده**. يلزم وجود تخفيف من المزوّد الأعلى (FastNetMon مع BGP RTBH/FlowSpec أو خدمات التصفية لدى المزوّد) لحماية سعة الرابط.
+- ارتفاع PPS وحده لا يؤدي إلى الحظر؛ فقط العناوين التي تطابق التوقيعات أو قواعد الاستدلال على L4 تُحظر.
+- `AF_PACKET` و`nftables` متاحان على Linux فقط. تدعم بناءات Windows واجهة HTTP/API ومطابقة التوقيعات ومعايرة السجلات ووضع `agent` دون التقاط الحزم الخام.
 
 ## البدء السريع
+
+انسخ [`.env.example`](.env.example) إلى `.env` (أو `/etc/attack-analyzer.env` بصلاحية `0600`)، ثم اضبط الرموز و`ATTACK_ANALYZER_WHITELIST`.
 
 </div>
 
 ```bash
-# Check, test, and release build
+# Test and build
 cargo test --offline --all-targets
 cargo build --release --offline
 
-# Local run (dev)
+# Local run for evaluation
 ./target/release/attack-analyzer --http 127.0.0.1:9095 --no-auth --state ./data/state.json
 
-# Production: central server
+# Central server
 ATTACK_ANALYZER_MODE=server \
 ATTACK_ANALYZER_TOKEN="<ADMIN_TOKEN>" \
 ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ./target/release/attack-analyzer --http 0.0.0.0:777 --state /var/lib/attack-analyzer/state.json
 
-# Production: edge agent (Linux root)
+# Linux edge agent (root or CAP_NET_RAW + CAP_NET_ADMIN)
 ATTACK_ANALYZER_MODE=agent \
 ATTACK_ANALYZER_SERVER_URL="http://10.0.0.1:777" \
 ATTACK_ANALYZER_AGENT_ID="edge-01" \
 ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
+ATTACK_ANALYZER_IFACE="eth0" \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ./target/release/attack-analyzer --http 0.0.0.0:9095 --udp 0.0.0.0:51821 --sniff --sniff-autoban --firewall
 ```
 
 <div dir="rtl">
 
-المرجع الكامل لواجهة API ومتغيرات البيئة: **[docs/protocols.md](docs/protocols.md)**.
+## التوثيق
 
-### المواصفات والتوثيق
-- [`specs/004-tcp-udp-packet-sensor/spec.md`](specs/004-tcp-udp-packet-sensor/spec.md) — `AF_PACKET`، بصمة TLS `JA3`/`JA4`، محللات L7، Smokescreen CMS، NetFlow v5/v9/IPFIX، منافذ فخية
-- [`specs/005-self-learning-and-log-watch/spec.md`](specs/005-self-learning-and-log-watch/spec.md) — التعلم الذاتي، `allow_paths.json`، `log_watches.json`، وضع العنقود `all`
-- [`specs/006-fastnetmon-carrier-integration/spec.md`](specs/006-fastnetmon-carrier-integration/spec.md) — التكامل مع FastNetMon لمزودي الخدمة (100–400 Gbps)
-- [`docs/fastnetmon-integration.md`](docs/fastnetmon-integration.md) — دليل إعداد FastNetMon Community & Advanced
-- [`.env.example`](.env.example) — قالب متغيرات البيئة (لا تُخزَّن الأسرار أو عناوين IP الحقيقية في Git أبداً)
+- [Wiki](wiki/Home.md) — أدلة الإعداد والتهيئة وواجهة API واستكشاف الأخطاء وإصلاحها.
+- [docs/architecture.md](docs/architecture.md) — تصميم العملية وتدفق الحزم والثوابت وخريطة الوحدات *(بالروسية)*.
+- [docs/tech-stack.md](docs/tech-stack.md) — الاعتماديات والترجمة المتقاطعة `musl` ودعم أنظمة التشغيل *(بالروسية)*.
+- [docs/protocols.md](docs/protocols.md) — واجهة REST/SSE API وبروتوكول العنقود ومرآة Nginx و`nftables` وصيغ الملفات ومتغيرات البيئة *(بالروسية)*.
+- [docs/fastnetmon-integration.md](docs/fastnetmon-integration.md) — إعداد FastNetMon Community وAdvanced *(بالروسية)*.
+- [docs/agent-https-protection-notes.md](docs/agent-https-protection-notes.md) — ملاحظات حول نسخ HTTPS *(بالروسية)*.
+- [docs/legacy-os-compatibility-plan.md](docs/legacy-os-compatibility-plan.md) — ملاحظات حول CentOS 6 وFreeBSD 8+ *(بالروسية)*.
+- [AGENTS.md](AGENTS.md) — اصطلاحات المستودع وحالة المواصفات *(بالروسية)*.
+
+## المواصفات (`specs/`)
+
+- [`001-attack-analyzer-core`](specs/001-attack-analyzer-core/spec.md) — المحرك الأساسي ومصائد HTTP/UDP وجدار الحماية
+- [`002-exploit-signature-db`](specs/002-exploit-signature-db/spec.md) — قاعدة بيانات التوقيعات والحزم ([قاعدة المعرفة](specs/002-exploit-signature-db/knowledge-base.md)، [الأداء](specs/002-exploit-signature-db/performance-architecture.md))
+- [`003-agent-server-cluster`](specs/003-agent-server-cluster/spec.md) — عنقود الخادم والوكيل والنشر عبر SSH
+- [`004-tcp-udp-packet-sensor`](specs/004-tcp-udp-packet-sensor/spec.md) — `AF_PACKET` وبصمة TLS `JA3`/`JA4` ومحللات L7 وCount-Min Sketch وNetFlow/IPFIX والمنافذ الفخية
+- [`005-self-learning-and-log-watch`](specs/005-self-learning-and-log-watch/spec.md) — `allow_paths.json` ومعايرة السجلات و`Learning Mode`
+- [`006-fastnetmon-carrier-integration`](specs/006-fastnetmon-carrier-integration/spec.md) — التكامل مع FastNetMon
 
 </div>

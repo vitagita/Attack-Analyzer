@@ -1,4 +1,4 @@
-# Протоколы, API и форматы данных — OBWG Attack Analyzer v2.0.0
+# Протоколы, API и форматы данных
 
 ---
 
@@ -21,7 +21,7 @@
 
 | Метод | Путь | Авторизация | Назначение |
 |---|---|---|---|
-| `GET` | `/` , `/index.html` | Публичный | Встроенный Liquid Stealth SOC v2 UI |
+| `GET` | `/` , `/index.html` | Публичный | Встроенный веб-интерфейс |
 | `GET` | `/api/v1/health` | Публичный | Liveness-проверка и `uptime` |
 | `GET` | `/api/v1/status` | Admin Bearer | Сводка режима, адресов сенсоров, `firewall_enabled`, статистика |
 | `GET` | `/api/v1/honeypot` | Admin Bearer | Полный снимок: `config`, `blocked_ips`, `events`, `critical_incidents`, `cluster`, `sigdb_stats`, `whitelist_cidrs`, `trusted_ips`, `web_traps`, `telegram_api_base`, `telegram_bot_configured`, `telegram_policy`, `telegram_digest_pending`, `telegram_digest_buckets`, `telegram_digest_last_flush` |
@@ -63,9 +63,10 @@
 | `GET` | `/api/v1/cluster/bans/delta` | Agent Bearer | Инкрементальный пул дельт `?since_seq=N` (или `full_sync: true`) |
 | `GET` | `/api/v1/cluster/bundle/manifest` | Agent Bearer | Подписанный манифест активного бандла (с учётом canary) |
 | `GET` | `/api/v1/cluster/bundle/download` | Agent Bearer | Скачивание бандла (`zstd`/`gzip`/`raw`) |
-| `POST` | `/api/v1/cluster/telegram/relay` | Agent Bearer | Релей Telegram Bot API через зарубежную ноду (`{api_base, bot_token, chat_id, text}`) |
-| `GET` | `/api/v1/cluster/agents` | Admin Bearer | Реестр агентов (`online` TTL `30s`, `offline`, `revoked`) |
-| `DELETE` | `/api/v1/cluster/agents/{id}` | Admin Bearer | Мгновенный отзыв доступа агента |
+| `POST` | `/api/v1/cluster/telegram/relay` | Agent Bearer | Релей Telegram Bot API через зарубежную ноду (`{api_base, bot_token, chat_id, text, caption, photo_b64}`) |
+| `GET` | `/api/v1/cluster/agents` | Admin Bearer | Реестр агентов (`online` TTL `30s`, `offline`, `revoked`, `wave`, `pps_history`) |
+| `POST` | `/api/v1/cluster/agents/{id}/send-chart` | Admin Bearer | Генерация и отправка PNG-графика PPS узла в Telegram (`{ok, agent_id, via, bytes}`) |
+| `DELETE` | `/api/v1/cluster/agents/{id}` | Admin Bearer | Отзыв токена агента |
 
 ---
 
@@ -80,7 +81,23 @@
   "version": "2.0.0",
   "bundle_version": "v2026.12.23-bundle(9404+)",
   "local_bans": 912,
-  "active_sigs": 9404
+  "active_sigs": 9404,
+  "under_attack": false,
+  "current_pps": 145,
+  "peak_pps": 0,
+  "wave": {
+    "under_attack": false,
+    "peak_at": null,
+    "current_pps": 145,
+    "peak_pps": 0,
+    "total_wave_packets": 0,
+    "heavy_hitters_seen": 0,
+    "smokescreen_events": 0,
+    "wave_bans": 0,
+    "top_ports": [],
+    "top_proto_ports": [],
+    "top_sources": []
+  }
 }
 ```
 Ответ сервера:
@@ -222,7 +239,7 @@ location = /__aa_ok { internal; return 204; }
 
 ---
 
-## 9. Новые эндпоинты `004` (сенсор) и `006` (FastNetMon)
+## 9. Дополнительные эндпоинты (`003` / `004` / `006`)
 
 | Метод | Путь | Авторизация | Назначение |
 |---|---|---|---|
