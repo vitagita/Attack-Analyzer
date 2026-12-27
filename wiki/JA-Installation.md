@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+内部 VPN やループバックのトラフィックで PPS 値が膨らまないよう、`ATTACK_ANALYZER_IFACE` には外部向け NIC を指定してください。
+
 ## HTTPS ミラー
 
-不審なトラフィックが `POST /api/v1/inspect` にコピーされるよう、Nginx または Angie のミラー設定を配置してください。検査はフェイルオープンを維持し、アナライザーが利用不可の場合でも `204 No Content` を返す必要があります。詳細は[プロトコルドキュメント](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror)を参照してください。
+`:443` のリクエストが `POST /api/v1/inspect` にコピーされるよう、Nginx または Angie のミラー設定を配置してください。フェイルオープンを維持し、アナライザーが停止していても常に `204 No Content` を返すようにしてください。詳細は[プロトコルドキュメント](../docs/protocols.md)を参照してください。
 
 ## systemd
 

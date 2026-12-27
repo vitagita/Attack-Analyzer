@@ -4,7 +4,7 @@
 
 ## आवश्यकताएँ
 
-- Linux या कोई समर्थित Unix-जैसे ऑपरेटिंग सिस्टम
+- Linux या कोई समर्थित Unix-जैसा ऑपरेटिंग सिस्टम
 - बंडल-सक्षम प्रोसेस के लिए कम से कम 128 MiB RAM
 - फ़ायरवॉल एकीकरण के लिए `nftables` या `iptables`
 - फ़ायरवॉल परिवर्तनों के लिए Root या `CAP_NET_ADMIN`
@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+`ATTACK_ANALYZER_IFACE` को अपने बाहरी NIC पर सेट करें ताकि आंतरिक VPN या loopback ट्रैफ़िक PPS रीडिंग को न बढ़ाए।
+
 ## HTTPS मिरर
 
-Nginx या Angie मिरर कॉन्फ़िगरेशन इस प्रकार रखें कि संदिग्ध ट्रैफ़िक `POST /api/v1/inspect` पर कॉपी हो। निरीक्षण fail-open रहना चाहिए और यदि एनालाइज़र अनुपलब्ध हो तब भी `204 No Content` लौटाना चाहिए। [प्रोटोकॉल दस्तावेज़](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror) देखें।
+Nginx या Angie मिरर कॉन्फ़िगरेशन इस प्रकार रखें कि `:443` अनुरोध `POST /api/v1/inspect` पर कॉपी हों। इसे fail-open रखें ताकि एनालाइज़र बंद होने पर भी यह हमेशा `204 No Content` लौटाए। [प्रोटोकॉल दस्तावेज़](../docs/protocols.md) देखें।
 
 ## systemd
 

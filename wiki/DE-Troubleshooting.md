@@ -57,14 +57,19 @@ Prüfen Sie:
 - Das Bundle-Verzeichnis ist lesbar
 - Das vorherige Bundle existiert für einen Rollback
 
+## Falsches `DDoS`-Abzeichen bei normalem Datenverkehr
+
+- Setzen Sie `ATTACK_ANALYZER_IFACE` auf die externe Netzwerkschnittstelle (z. B. `eth0` oder `ens160`), damit interne VPN- oder Loopback-Pakete nicht mitgezählt werden.
+- Erhöhen Sie `ATTACK_ANALYZER_UNDER_ATTACK_PPS` über den normalen Spitzenverkehr des Knotens.
+- Prüfen Sie die Wave-Aufschlüsselung auf der Agent-Karte: Zeigt sie `0` Bedrohungen und `0` Sperren, handelte es sich um regulären Verkehr.
+
 ## Telegram wird nicht zugestellt
 
 Prüfen Sie:
 
 - Bot-Token und Chat-ID
-- benutzerdefinierte API-Basis
-- Kategorierichtlinie
-- Digest-Intervall und Status ausstehender Digests
-- Erreichbarkeit des Cluster-Relays
+- `ATTACK_ANALYZER_TG_API_BASE`
+- Kategorierichtlinie und Digest-Intervall
+- Erreichbarkeit des Cluster-Relays (für PNG-Diagramme müssen Relay-Agenten ein Build mit `photo_b64`-Unterstützung ausführen)
 
 Fügen Sie niemals ein echtes Bot-Token oder einen privaten Schlüssel in ein GitHub-Issue oder einen Log-Auszug ein.

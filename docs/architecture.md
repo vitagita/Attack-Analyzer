@@ -8,6 +8,19 @@
 
 Связанные документы: [`tech-stack.md`](tech-stack.md), [`protocols.md`](protocols.md), [`fastnetmon-integration.md`](fastnetmon-integration.md), [`../AGENTS.md`](../AGENTS.md).
 
+## Работа по уровням модели OSI
+
+Программа не расшифровывает TLS (MITM нет) и не управляет физическим уровнем. Блокировка выполняется на L3 (IP/CIDR) в ядре Linux; анализ охватывает L2–L7:
+
+| Уровень OSI | Что делает программа | Модуль |
+|---|---|---|
+| L1 (Физический) | Не используется | — |
+| L2 (Канальный) | Только чтение Ethernet II / 802.1Q VLAN (или raw L3 на TUN) через `AF_PACKET` (`SOCK_RAW`, `ETH_P_ALL`) до хука `nftables`. ARP и коммутация не меняются | `sniffer.rs` |
+| L3 (Сетевой) | Разбор IPv4/IPv6 и CIDR, белый список, блокировка IP/CIDR в `nftables`/`iptables`, подсчёт всплесков (CMS 128 КБ, Top-K `src_ip`, опциональный бан `/24`), приём NetFlow v5/v9 и IPFIX, сигналы FastNetMon (BGP RTBH/FlowSpec на маршрутизаторе) | `ipset.rs`, `firewall.rs`, `smokescreen.rs`, `netflow.rs`, `fastnetmon.rs` |
+| L4 (Транспортный) | TCP-сканы (`SYN`, `XMAS`, `NULL`, `SYN+FIN`), UDP-пробы и анти-амплификационная мимикрия, разбивка `port/proto` (`443/udp`, `443/syn`, `443/tcp`), активные TCP/UDP порты-приманки | `sniffer.rs`, `udp.rs`, `smokescreen.rs`, `decoy.rs` |
+| L5–L6 (Сеансовый / Представления) | Разбор `TLS ClientHello` без расшифровки (`SNI`, `ALPN`, `JA3`, `JA4`) и версий QUIC (RFC 9000 GREASE на UDP `:443`). Для чтения HTTPS нужен `mirror` с Nginx/Angie после терминации TLS | `tls_fp.rs`, `sniffer.rs` |
+| L7 (Прикладной) | Сигнатуры HTTP/HTTPS (`aho-corasick` + `regex-automata`), ловушки и honeytoken-логины, декодеры SSH/Redis/Docker API/SMB/RDP/NTP/SNMP/SSDP/Memcached/DNS `ANY`, чтение логов сервисов (`tail -F`), а также собственный REST/SSE API, кластерный обмен и Telegram Bot API | `sigdb/`, `traps/`, `l7_proto.rs`, `log_watch.rs`, `server/` |
+
 ## Топология кластера
 
 ```mermaid

@@ -32,8 +32,14 @@ Committen Sie die ausgefüllte Datei nicht.
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | Passive `AF_PACKET`-Erfassung aktivieren |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | Bestätigte Scanner-Erkennungen für 24 Stunden sperren |
-| `ATTACK_ANALYZER_IFACE` | Schnittstellenname; leer oder `all` bedeutet alle Schnittstellen |
-| `ATTACK_ANALYZER_FIREWALL` | Sperrlisten mit nftables oder iptables synchronisieren |
+| `ATTACK_ANALYZER_IFACE` | Schnittstellenname; leer oder `all` lauscht auf allen Schnittstellen |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | PPS-Schwellenwert für `UNDER_ATTACK` und PNG-Diagrammwarnungen (Standard `5000`) |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | Eindeutige IPv4-Angreifer in 60 s vor Sperrung des `/24`-Netzes (`0` deaktiviert) |
+| `ATTACK_ANALYZER_DECOY_TCP` | Kommagetrennte aktive TCP-Decoy-Ports |
+| `ATTACK_ANALYZER_DECOY_UDP` | Kommagetrennte aktive UDP-Decoy-Ports |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | UDP-Listen-Adresse für NetFlow v5/v9 (z. B. `0.0.0.0:2055`) |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | UDP-Listen-Adresse für IPFIX (z. B. `0.0.0.0:4739`) |
+| `ATTACK_ANALYZER_FIREWALL` | Sperrlisten mit `nftables` oder `iptables` synchronisieren |
 | `ATTACK_ANALYZER_FW_TABLE` | Name der nftables-Tabelle |
 | `ATTACK_ANALYZER_FW_CHAIN` | Name der iptables-Fallback-Chain |
 | `ATTACK_ANALYZER_UDP` | Optionale Adresse des eigenständigen UDP-Probe-Sensors |

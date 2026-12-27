@@ -6,6 +6,8 @@ Telegram 전송은 직접 Bot API 호출, 클러스터 릴레이, 경로별 정�
 
 ## 직접 설정
 
+![Telegram DDoS PPS Chart](../docs/images/telegram-pps-chart.png)
+
 다음을 설정하세요:
 
 - `ATTACK_ANALYZER_TG_TOKEN`
@@ -29,9 +31,16 @@ Telegram 전송은 직접 Bot API 호출, 클러스터 릴레이, 경로별 정�
 
 에이전트는 `POST /api/v1/cluster/telegram/relay`를 사용하여 중앙 서버나 접근 가능한 다른 노드로 Telegram 요청을 릴레이할 수 있습니다. 이를 통해 모든 엣지 노드에 직접 Telegram 또는 외부 네트워크 접근 권한이 필요하지 않습니다.
 
+## PPS 차트 알림
+
+노드가 `ATTACK_ANALYZER_UNDER_ATTACK_PPS`를 초과하면 중앙 서버가 메모리에서 640×260 인덱스드 PNG 차트를 렌더링하고(외부 크레이트 없음), 요약 캡션(현재/최고 PPS, 패킷 수, 이벤트, 차단 수, 상위 `port/proto`, 상위 IP)과 함께 `sendPhoto`로 전송합니다. 알림 도배를 방지하기 위해 노드별로 300초 쿨다운이 적용됩니다.
+
+서버에서 Telegram 직접 접속이 실패하면 PNG를 base64로 인코딩하여 온라인 외부 에이전트를 통해 `POST /api/v1/cluster/telegram/relay`(`photo_b64`, `caption`)로 릴레이합니다.
+
 ## 수동 작업
 
 - 전송 테스트: `POST /api/v1/telegram/test`
+- 노드의 현재 PPS 차트 전송: `POST /api/v1/cluster/agents/{id}/send-chart`
 - 요약 즉시 전송: `POST /api/v1/telegram/digest/flush`
 
-UI에서 현재 정책과 대기 중인 요약 버킷을 확인할 수 있습니다.
+UI는 현재 정책, 대기 중인 요약 버킷, 각 에이전트 카드의 차트 전송 버튼을 제공합니다.

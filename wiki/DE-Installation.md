@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+Setzen Sie `ATTACK_ANALYZER_IFACE` auf Ihre externe Netzwerkschnittstelle, damit interner VPN- oder Loopback-Verkehr die PPS-Werte nicht verfälscht.
+
 ## HTTPS-Spiegelung (Mirror)
 
-Richten Sie die Nginx- oder Angie-Mirror-Konfiguration so ein, dass verdächtiger Datenverkehr an `POST /api/v1/inspect` kopiert wird. Die Inspektion muss fail-open bleiben und `204 No Content` zurückgeben, selbst wenn der Analyzer nicht erreichbar ist. Siehe [Protokolldokumentation](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror).
+Richten Sie die Nginx- oder Angie-Mirror-Konfiguration so ein, dass `:443`-Anfragen an `POST /api/v1/inspect` kopiert werden. Halten Sie die Konfiguration fail-open, sodass immer `204 No Content` zurückgegeben wird, auch wenn der Analyzer nicht erreichbar ist. Siehe [Protokolldokumentation](../docs/protocols.md).
 
 ## systemd
 

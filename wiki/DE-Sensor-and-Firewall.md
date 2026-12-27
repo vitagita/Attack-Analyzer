@@ -48,6 +48,14 @@ Die gesperrten Sets verwenden kein `auto-merge`, um Fehler durch überlappende I
 
 Wenn nftables nicht verfügbar ist, kann der Analyzer `ATTACK_ANALYZER`-Chains für IPv4 und IPv6 pflegen. Der Fallback hat Kompatibilitätseinschränkungen bei älteren iptables-Versionen.
 
+## Verfolgung von PPS-Spitzen (Smokescreen CMS)
+
+Ein Count-Min Sketch mit fester Größe (128 KB) und ein Space-Saving-Top-K-Tracker mit 16 Slots überwachen den Datenverkehr gegen `ATTACK_ANALYZER_UNDER_ATTACK_PPS` (Standard `5000`). Bei Überschreitung erfasst der Agent `peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `top_proto_ports` (z. B. `443/udp`, `443/syn`), `top_sources`, `smokescreen_events` und `wave_bans`.
+
+Hohe PPS allein führen nicht zu Sperren — blockiert wird nur Datenverkehr, der Signaturen oder L4-Heuristiken trifft. Setzen Sie `ATTACK_ANALYZER_AUTO_AGG_24` (z. B. `5`), um ein IPv4-`/24`-Netz automatisch zu sperren, sobald so viele verschiedene Angreifer innerhalb von 60 Sekunden auftreten (Whitelist-Überlappungen werden abgelehnt).
+
+`AF_PACKET` und `nftables` stehen nur unter Linux zur Verfügung.
+
 ## UDP-Sensoren und Köderdienste (Decoys)
 
 Der optionale UDP-Listener kann QUIC-, DNS- oder SIP-Mimikry bereitstellen. Die Antwortgröße darf die Größe des Probes niemals überschreiten, und jede IP ist auf höchstens eine Mimikry-Antwort alle zwei Sekunden gedrosselt.

@@ -52,6 +52,8 @@ Avant qu'un bannissement signalé ne soit accepté, le serveur :
 - rejette les IP d'agents enregistrés
 - protège les bannissements permanents existants contre les rétrogradations de TTL
 
-## Santé des agents
+## Santé des agents et télémétrie PPS
 
-Le serveur classe les agents comme en ligne ou hors ligne selon la fraîcheur du heartbeat et expose l'enregistrement, les compteurs, la version du paquet et les opérations de révocation via l'UI et l'API.
+Le serveur classe les agents comme `online` ou `offline` selon la fraîcheur du heartbeat et conserve un historique glissant `pps_history` de 60 échantillons par nœud. Les heartbeats transportent également le dernier résumé `wave` (`peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `smokescreen_events`, `wave_bans`, `top_proto_ports`, `top_sources`).
+
+L'interface affiche des courbes intégrées (sparklines) sur les cartes d'agents, un graphique PPS combiné en direct et un bouton manuel pour envoyer le graphique PNG d'un nœud vers Telegram (`POST /api/v1/cluster/agents/{id}/send-chart`).

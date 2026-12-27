@@ -48,6 +48,14 @@ Les ensembles bloqués n'utilisent pas `auto-merge` afin d'éviter les erreurs d
 
 Si nftables est indisponible, l'analyseur peut maintenir les chaînes `ATTACK_ANALYZER` pour IPv4 et IPv6. Ce repli présente des limites de compatibilité sur les anciennes versions d'iptables.
 
+## Suivi des pics PPS (Smokescreen CMS)
+
+Un Count-Min Sketch fixe de 128 KB et un compteur Space-Saving Top-K à 16 emplacements surveillent le trafic par rapport à `ATTACK_ANALYZER_UNDER_ATTACK_PPS` (par défaut `5000`). En cas de dépassement, l'agent enregistre `peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `top_proto_ports` (p. ex. `443/udp`, `443/syn`), `top_sources`, `smokescreen_events` et `wave_bans`.
+
+Un PPS élevé seul ne bannit aucune adresse : seul le trafic correspondant à des signatures ou à des heuristiques L4 est bloqué. Définissez `ATTACK_ANALYZER_AUTO_AGG_24` (p. ex. `5`) pour bannir automatiquement un `/24` IPv4 après ce nombre d'attaquants distincts en 60 secondes (les chevauchements avec la liste blanche sont rejetés).
+
+`AF_PACKET` et `nftables` sont disponibles uniquement sous Linux.
+
 ## Capteurs UDP et leurres
 
 L'écouteur UDP optionnel peut fournir un mimétisme QUIC, DNS ou SIP. La taille de la réponse ne peut jamais dépasser celle de la sonde, et chaque IP est limitée à au plus une réponse mimétique toutes les deux secondes.

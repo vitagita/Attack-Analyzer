@@ -32,8 +32,14 @@ chmod 0600 /etc/attack-analyzer.env
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | Включить пассивный захват трафика `AF_PACKET` |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | Блокировать подтверждённых сканеров на 24 часа |
-| `ATTACK_ANALYZER_IFACE` | Имя интерфейса; пустое значение или `all` означает все интерфейсы |
-| `ATTACK_ANALYZER_FIREWALL` | Синхронизировать наборы блокировок с nftables или iptables |
+| `ATTACK_ANALYZER_IFACE` | Имя интерфейса; пустое значение или `all` включает прослушивание всех интерфейсов |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | Порог PPS, включающий `UNDER_ATTACK` и отправку PNG-графиков (по умолчанию `5000`) |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | Число уникальных IPv4-источников атаки за 60 с для блокировки `/24` (`0` отключает) |
+| `ATTACK_ANALYZER_DECOY_TCP` | Активные TCP-порты-приманки через запятую |
+| `ATTACK_ANALYZER_DECOY_UDP` | Активные UDP-порты-приманки через запятую |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | UDP-адрес приёма NetFlow v5/v9 (например, `0.0.0.0:2055`) |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | UDP-адрес приёма IPFIX (например, `0.0.0.0:4739`) |
+| `ATTACK_ANALYZER_FIREWALL` | Синхронизировать наборы блокировок с `nftables` или `iptables` |
 | `ATTACK_ANALYZER_FW_TABLE` | Имя таблицы nftables |
 | `ATTACK_ANALYZER_FW_CHAIN` | Имя резервной цепочки iptables |
 | `ATTACK_ANALYZER_UDP` | Необязательный адрес автономного сенсора UDP-зондов |

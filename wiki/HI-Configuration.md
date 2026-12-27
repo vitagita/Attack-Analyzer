@@ -32,8 +32,14 @@ chmod 0600 /etc/attack-analyzer.env
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | पैसिव `AF_PACKET` कैप्चर सक्षम करें |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | पुष्ट स्कैनर डिटेक्शन को 24 घंटे के लिए बैन करें |
-| `ATTACK_ANALYZER_IFACE` | इंटरफ़ेस नाम; खाली या `all` का अर्थ सभी इंटरफ़ेस है |
-| `ATTACK_ANALYZER_FIREWALL` | ब्लॉकसेट्स को nftables या iptables के साथ सिंक करें |
+| `ATTACK_ANALYZER_IFACE` | इंटरफ़ेस नाम; खाली या `all` का अर्थ सभी इंटरफ़ेस पर सुनना है |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | वह PPS सीमा जो `UNDER_ATTACK` और PNG चार्ट अलर्ट ट्रिगर करती है (डिफ़ॉल्ट `5000`) |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | पूरे `/24` को बैन करने से पहले 60 सेकंड में यूनिक IPv4 हमलावरों की संख्या (`0` से बंद) |
+| `ATTACK_ANALYZER_DECOY_TCP` | कॉमा से अलग किए गए सक्रिय TCP डिकॉय पोर्ट्स |
+| `ATTACK_ANALYZER_DECOY_UDP` | कॉमा से अलग किए गए सक्रिय UDP डिकॉय पोर्ट्स |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | NetFlow v5/v9 UDP लिसन एड्रेस (जैसे `0.0.0.0:2055`) |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | IPFIX UDP लिसन एड्रेस (जैसे `0.0.0.0:4739`) |
+| `ATTACK_ANALYZER_FIREWALL` | ब्लॉक सेट्स को `nftables` या `iptables` के साथ सिंक करें |
 | `ATTACK_ANALYZER_FW_TABLE` | nftables टेबल का नाम |
 | `ATTACK_ANALYZER_FW_CHAIN` | iptables फ़ॉलबैक चेन का नाम |
 | `ATTACK_ANALYZER_UDP` | वैकल्पिक स्टैंडअलोन UDP प्रोब सेंसर पता |

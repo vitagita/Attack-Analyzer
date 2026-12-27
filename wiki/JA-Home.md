@@ -2,7 +2,7 @@
 
 **言語 / Languages:** [English](Home) · [Русский](RU-Home) · [中文](ZH-CN-Home) · [Español](ES-Home) · [Français](FR-Home) · [Deutsch](DE-Home) · [Português](PT-BR-Home) · [العربية](AR-Home) · [हिन्दी](HI-Home) · **日本語** · [한국어](KO-Home)
 
-OBWG Attack Analyzer は、Pure Rust で書かれた自律・高性能なネットワーク攻撃アナライザーです。Python ランタイムへの依存はなく、スタンドアロンノード、中央サーバー、またはエッジエージェントとして動作します。
+OBWG Attack Analyzer は、ネットワークスキャナー、一般的な Web エクスプロイト、およびブルートフォース攻撃を検出し、`nftables`（`iptables` フォールバック対応）で攻撃元アドレスを遮断する Rust 製サービスです。Python 依存のない単一バイナリとしてビルドされ、スタンドアロン、中央サーバー、またはエッジエージェントとして動作します。
 
 | カバー | アーキテクチャ |
 | :---: | :---: |
@@ -12,28 +12,25 @@ OBWG Attack Analyzer は、Pure Rust で書かれた自律・高性能なネッ�
 
 ## ドキュメント一覧
 
-- [インストール](JA-Installation) - バイナリのインストールとサービス設定
-- [設定](JA-Configuration) - CLI フラグ、環境変数、シークレット、状態ファイル
-- [アーキテクチャ](JA-Architecture) - 処理フローとシステム不変条件
-- [クラスター](JA-Cluster) - サーバー／エージェント運用と遮断同期
-- [REST および SSE API](JA-REST-and-SSE-API) - エンドポイントと認証
-- [シグネチャデータベース](JA-Signature-Database) - フィード、バンドル、カナリア展開、シグネチャテスト
-- [センサーとファイアウォール](JA-Sensor-and-Firewall) - AF_PACKET、nftables、カウンター、デコイサービス
-- [学習とログ](JA-Learning-and-Logs) - 誤検知フィードバックとログキャリブレーション
-- [Telegram](JA-Telegram) - 直接通知、リレー、ポリシー、ダイジェスト配信
-- [FastNetMon](JA-FastNetMon) - キャリアグレード Webhook 連携
-- [トラブルシューティング](JA-Troubleshooting) - 診断と復旧
-- [開発](JA-Development) - ビルド、テスト、ベンチマーク、コントリビュート手順
+- [インストール](JA-Installation) — バイナリのセットアップとサービスモード
+- [設定](JA-Configuration) — CLI フラグ、環境変数、シークレット、`state.json`
+- [アーキテクチャ](JA-Architecture) — パケットフロー、モジュール、不変条件
+- [クラスター](JA-Cluster) — サーバー／エージェント同期、波テレメトリ、PPS チャート
+- [REST および SSE API](JA-REST-and-SSE-API) — エンドポイントと認証
+- [シグネチャデータベース](JA-Signature-Database) — フィード、署名済みバンドル、オーバーライド、テスト
+- [センサーとファイアウォール](JA-Sensor-and-Firewall) — `AF_PACKET`、`nftables`、PPS スパイク、デコイ
+- [学習とログ](JA-Learning-and-Logs) — 誤検知フィードバックとログキャリブレーション
+- [Telegram](JA-Telegram) — Bot API、リレー、ダイジェスト、PNG PPS チャートアラート
+- [FastNetMon](JA-FastNetMon) — 100–400 Gbps Webhook 連携
+- [トラブルシューティング](JA-Troubleshooting) — よくある確認項目と対処法
+- [開発](JA-Development) — ビルド、テスト、ベンチマークコマンド
 
-## 元ドキュメント
+## 適用範囲と制限
 
-- [アーキテクチャ](../docs/architecture.md)
-- [技術スタック](../docs/tech-stack.md)
-- [プロトコルと API](../docs/protocols.md)
-- [Nginx/Angie/Apache HTTPS ノート](../docs/agent-https-protection-notes.md)
-- [レガシー OS 互換性](../docs/legacy-os-compatibility-plan.md)
-- [FastNetMon ガイド](../docs/fastnetmon-integration.md)
+- 単体では大容量トラフィックによる回線飽和を防げません。FastNetMon（BGP RTBH/FlowSpec）や上位プロバイダのスクラビングと併用してください。
+- 高 PPS のみではアドレスを遮断しません。シグネチャまたは L4 ヒューリスティックに一致するトラフィックのみがブロックされます。
+- `AF_PACKET` および `nftables` は Linux 専用です。
 
 ## セキュリティ上の注意
 
-`.env`、`/etc/attack-analyzer*.env`、`state.json`、Telegram 認証情報、バンドル署名用秘密鍵は決してコミットしないでください。管理用 Bearer トークンとクラスター用 Bearer トークンは分離して保管してください。組み込みのループバックおよび RFC1918 範囲は常にホワイトリストに登録されています。運用および監視ネットワークは `ATTACK_ANALYZER_WHITELIST` で明示的に追加してください。
+`.env`、`/etc/attack-analyzer*.env`、`state.json`、Telegram トークン、バンドル署名用秘密鍵は決してコミットしないでください。管理用 Bearer トークンとエージェント用 Bearer トークンは分離して保管してください。ループバックおよび RFC1918 範囲は常にホワイトリストに登録されています。パブリックな運用ネットワークは `ATTACK_ANALYZER_WHITELIST` で明示的に追加してください。

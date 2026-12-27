@@ -48,6 +48,14 @@ ATTACK_ANALYZER_IFACE=all
 
 如果 `nftables` 不可用，分析器可为 IPv4 和 IPv6 维护 `ATTACK_ANALYZER` 链。该回退方案在较旧的 iptables 版本上存在兼容性限制。
 
+## PPS 峰值跟踪（Smokescreen CMS）
+
+系统使用固定 128 KB 的 Count-Min Sketch 和 16 槽位的 Space-Saving Top-K 跟踪器，对比 `ATTACK_ANALYZER_UNDER_ATTACK_PPS`（默认 `5000`）监控流量。超过阈值时，代理会记录 `peak_at`、`total_wave_packets`、`heavy_hitters_seen`、`top_proto_ports`（例如 `443/udp`、`443/syn`）、`top_sources`、`smokescreen_events` 和 `wave_bans`。
+
+仅高 PPS 不会封禁地址，只有匹配特征库或 L4 启发式规则的流量才会被拦截。设置 `ATTACK_ANALYZER_AUTO_AGG_24`（例如 `5`）后，若 60 秒内有达到该数量的不同 IPv4 攻击者命中，则自动封禁对应的 `/24` 网段（与白名单重叠的请求会被拒绝）。
+
+`AF_PACKET` 与 `nftables` 仅支持 Linux。
+
 ## UDP 传感器与诱饵
 
 可选的 UDP 监听器可提供 QUIC、DNS 或 SIP 拟态应答。应答大小绝不允许超过探测包大小，且每个 IP 限流为每两秒最多发送一次拟态响应。

@@ -4,7 +4,7 @@
 
 **اللغات / Languages:** [English](Home) · [Русский](RU-Home) · [中文](ZH-CN-Home) · [Español](ES-Home) · [Français](FR-Home) · [Deutsch](DE-Home) · [Português](PT-BR-Home) · **العربية** · [हिन्दी](HI-Home) · [日本語](JA-Home) · [한국어](KO-Home)
 
-OBWG Attack Analyzer هو محلل هجمات شبكية مستقل وعالي الأداء مكتوب بلغة Pure Rust. لا يعتمد على بيئة تشغيل Python، ويمكنه العمل كعقدة مستقلة، أو خادم مركزي، أو وكيل طرفي.
+OBWG Attack Analyzer خدمة مكتوبة بلغة Rust لاكتشاف ماسحات الشبكة واستغلالات الويب الشائعة ومحاولات القوة الغاشمة، ثم حظر العناوين المسيئة عبر `nftables` (مع الرجوع إلى `iptables` كبديل). تُبنى في ملف تنفيذي واحد دون اعتماد على Python، وتعمل بشكل مستقل أو كخادم مركزي أو كوكيل طرفي.
 
 | الغلاف | البنية |
 | :---: | :---: |
@@ -14,30 +14,27 @@ OBWG Attack Analyzer هو محلل هجمات شبكية مستقل وعالي �
 
 ## خريطة التوثيق
 
-- [التثبيت](AR-Installation) - تثبيت الملف التنفيذي وإعداد الخدمة
-- [الإعدادات](AR-Configuration) - معاملات سطر الأوامر، متغيرات البيئة، الأسرار، وملفات الحالة
-- [البنية المعمارية](AR-Architecture) - تدفق المعالجة وثوابت النظام
-- [العنقود](AR-Cluster) - تشغيل الخادم والوكلاء ومزامنة الحظر
-- [واجهة REST وSSE API](AR-REST-and-SSE-API) - نقاط النهاية والمصادقة
-- [قاعدة بيانات التوقيعات](AR-Signature-Database) - المصادر، الحزم، نشر canary، واختبار التوقيعات
-- [المستشعر وجدار الحماية](AR-Sensor-and-Firewall) - AF_PACKET، nftables، العدادات، والخدمات الفخية
-- [التعلم والسجلات](AR-Learning-and-Logs) - تقييم الإنذارات الكاذبة ومعايرة السجلات
-- [Telegram](AR-Telegram) - الإشعارات المباشرة، الترحيل، السياسات، وتسليم الملخصات
-- [FastNetMon](AR-FastNetMon) - التكامل مع webhook لمزودي الخدمة
-- [استكشاف الأخطاء وإصلاحها](AR-Troubleshooting) - التشخيص والاستعادة
-- [التطوير](AR-Development) - البناء، الاختبار، قياس الأداء، وسير عمل المساهمة
+- [التثبيت](AR-Installation) — إعداد الملف التنفيذي وأوضاع الخدمة
+- [الإعدادات](AR-Configuration) — معاملات سطر الأوامر، متغيرات البيئة، الأسرار، و`state.json`
+- [البنية المعمارية](AR-Architecture) — تدفق الحزم، الوحدات، والثوابت
+- [العنقود](AR-Cluster) — مزامنة الخادم والوكلاء، قياسات الموجات، ومخططات PPS
+- [واجهة REST وSSE API](AR-REST-and-SSE-API) — نقاط النهاية والمصادقة
+- [قاعدة بيانات التوقيعات](AR-Signature-Database) — المصادر، الحزم الموقّعة، الاستثناءات، والاختبار
+- [المستشعر وجدار الحماية](AR-Sensor-and-Firewall) — `AF_PACKET`، و`nftables`، وارتفاعات PPS، والخدمات الفخية
+- [التعلم والسجلات](AR-Learning-and-Logs) — ملاحظات الإنذارات الكاذبة ومعايرة السجلات
+- [Telegram](AR-Telegram) — Bot API، الترحيل، الملخصات، وتنبيهات مخطط PNG لـ PPS
+- [FastNetMon](AR-FastNetMon) — تكامل webhook لسرعات 100–400 Gbps
+- [استكشاف الأخطاء وإصلاحها](AR-Troubleshooting) — الفحوصات والحلول الشائعة
+- [التطوير](AR-Development) — أوامر البناء والاختبار وقياس الأداء
 
-## التوثيق المصدري
+## النطاق والقيود
 
-- [البنية المعمارية](../docs/architecture.md)
-- [حزمة التقنيات](../docs/tech-stack.md)
-- [البروتوكولات وAPI](../docs/protocols.md)
-- [ملاحظات HTTPS لـ Nginx/Angie/Apache](../docs/agent-https-protection-notes.md)
-- [توافق أنظمة التشغيل القديمة](../docs/legacy-os-compatibility-plan.md)
-- [دليل FastNetMon](../docs/fastnetmon-integration.md)
+- لا يوقف إشباع الرابط الحجمي (volumetric) بمفرده؛ اقرنه مع FastNetMon (BGP RTBH/FlowSpec) أو خدمة تنقية لدى مزود الخدمة.
+- ارتفاع PPS وحده لا يحظر العناوين — يُحظر فقط المرور المطابق للتوقيعات أو لقواعد الاستدلال في الطبقة L4.
+- `AF_PACKET` و`nftables` متاحان على Linux فقط.
 
 ## ملاحظات أمنية
 
-لا تقم أبداً بإيداع `.env` أو `/etc/attack-analyzer*.env` أو `state.json` أو بيانات اعتماد Telegram أو المفاتيح الخاصة لتوقيع الحزم في مستودع Git. احتفظ برموز Bearer الإدارية ورموز العنقود منفصلة عن بعضها. تتم إضافة نطاقات loopback وRFC1918 المدمجة إلى القائمة البيضاء دائماً؛ وأضف شبكات المشغّل والمراقبة صراحةً عبر `ATTACK_ANALYZER_WHITELIST`.
+لا تقم أبداً بإيداع `.env` أو `/etc/attack-analyzer*.env` أو `state.json` أو رموز Telegram أو المفاتيح الخاصة لتوقيع الحزم في Git. احتفظ برموز Bearer الإدارية ورموز الوكلاء منفصلة. نطاقات loopback وRFC1918 مدرجة في القائمة البيضاء دائماً؛ أضف الشبكات العامة للمشغّل صراحةً عبر `ATTACK_ANALYZER_WHITELIST`.
 
 </div>

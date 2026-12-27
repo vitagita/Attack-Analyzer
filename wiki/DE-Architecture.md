@@ -2,6 +2,8 @@
 
 **Sprachen / Languages:** [English](Architecture) · [Русский](RU-Architecture) · [中文](ZH-CN-Architecture) · [Español](ES-Architecture) · [Français](FR-Architecture) · **Deutsch** · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · [हिन्दी](HI-Architecture) · [日本語](JA-Architecture) · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 Der Analyzer läuft als einzelnes Pure-Rust-Binary in drei Modi:
 
 - **Standalone**: lokale Erkennung, Firewall, Persistenz, UI und API in einem Prozess
@@ -36,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | Scoring, Strikes, TTL, Whitelist, Event-Lanes |
 | `src/analyzer/ipset.rs` | IP/CIDR-Abgleich und Überlappungsprüfungen |
 | `src/analyzer/firewall.rs` | Batch-Updates für nftables/iptables und Zähler |
-| `src/analyzer/sniffer.rs` | Passive Linux-Paketerfassung |
+| `src/analyzer/sniffer.rs` | Passive Linux-`AF_PACKET`-Erfassung und `--iface`-Bindung |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch (128 KB), Space-Saving Top-K (16 Slots), `top_proto_ports`, `/24`-Aggregation |
+| `src/analyzer/tls_fp.rs` | TLS-`ClientHello`-Parsing (`SNI`, `ALPN`, `JA3`, `JA4`) |
+| `src/analyzer/l7_proto.rs` | L7-Probes (SSH, Redis, Docker API, SMB, RDP, NTP, SNMP, SSDP, Memcached, DNS `ANY`) |
+| `src/analyzer/netflow.rs` | NetFlow-v5/v9- und IPFIX-Kollektor |
+| `src/analyzer/decoy.rs` | Aktive TCP/UDP-Decoy-Listener |
 | `src/analyzer/udp.rs` | Klassifizierung von UDP-Probes und Mimikry |
+| `src/analyzer/log_watch.rs` | `tail -F`-Watcher mit logrotate-Unterstützung |
 | `src/sigdb/` | Regelkompilierung, Feeds, Bundles, Lernen |
-| `src/cluster/` | Heartbeats, Berichte, Deltas und Bundle-Verteilung |
-| `src/server/` | REST, SSE, UI, Telegram und Cluster-API |
-| `src/store/` | Atomare Zustandspersistenz |
+| `src/cluster/` | Heartbeats, `wave`, `pps_history`, Deltas, Bundle-Verteilung |
+| `src/server/` | REST, SSE, UI, Telegram (`sendPhoto`), PNG-Diagramm-Renderer, FastNetMon, SSH-Deploy |
+| `src/store/` | Atomare Persistenz von `state.json` |
 
 ## Sicherheitsinvarianten
 

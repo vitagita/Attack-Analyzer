@@ -32,8 +32,14 @@ chmod 0600 /etc/attack-analyzer.env
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | 启用被动 `AF_PACKET` 抓包 |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | 将确认的扫描器检测结果封禁 24 小时 |
-| `ATTACK_ANALYZER_IFACE` | 网卡名称；为空或 `all` 表示所有接口 |
-| `ATTACK_ANALYZER_FIREWALL` | 将封禁集合与 nftables 或 iptables 同步 |
+| `ATTACK_ANALYZER_IFACE` | 网卡名称；为空或 `all` 时监听所有接口 |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | 触发 `UNDER_ATTACK` 与 PNG 图表告警的 PPS 阈值（默认 `5000`） |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | 60 秒内触发封禁整个 `/24` 的唯一 IPv4 攻击者数量（`0` 表示禁用） |
+| `ATTACK_ANALYZER_DECOY_TCP` | 逗号分隔的主动 TCP 诱饵端口 |
+| `ATTACK_ANALYZER_DECOY_UDP` | 逗号分隔的主动 UDP 诱饵端口 |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | NetFlow v5/v9 UDP 监听地址（例如 `0.0.0.0:2055`） |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | IPFIX UDP 监听地址（例如 `0.0.0.0:4739`） |
+| `ATTACK_ANALYZER_FIREWALL` | 将封禁集合与 `nftables` 或 `iptables` 同步 |
 | `ATTACK_ANALYZER_FW_TABLE` | nftables 表名 |
 | `ATTACK_ANALYZER_FW_CHAIN` | iptables 回退链名称 |
 | `ATTACK_ANALYZER_UDP` | 可选的独立 UDP 探测传感器地址 |

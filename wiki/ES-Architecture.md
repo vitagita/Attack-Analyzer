@@ -2,6 +2,8 @@
 
 **Idiomas / Languages:** [English](Architecture) · [Русский](RU-Architecture) · [中文](ZH-CN-Architecture) · **Español** · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · [हिन्दी](HI-Architecture) · [日本語](JA-Architecture) · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 El analizador se ejecuta como un único binario en Rust puro con tres modos:
 
 - **Standalone (independiente)**: detección local, cortafuegos, persistencia, UI y API en un solo proceso
@@ -36,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | Puntuación, strikes, TTL, lista blanca, carriles de eventos |
 | `src/analyzer/ipset.rs` | Coincidencia IP/CIDR y comprobación de solapamientos |
 | `src/analyzer/firewall.rs` | Actualizaciones por lotes de nftables/iptables y contadores |
-| `src/analyzer/sniffer.rs` | Captura pasiva de paquetes en Linux |
+| `src/analyzer/sniffer.rs` | Captura pasiva `AF_PACKET` en Linux y enlace con `--iface` |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch (128 KB), Space-Saving Top-K (16 ranuras), `top_proto_ports`, agregación `/24` |
+| `src/analyzer/tls_fp.rs` | Análisis de TLS `ClientHello` (`SNI`, `ALPN`, `JA3`, `JA4`) |
+| `src/analyzer/l7_proto.rs` | Sondas L7 (SSH, Redis, Docker API, SMB, RDP, NTP, SNMP, SSDP, Memcached, DNS `ANY`) |
+| `src/analyzer/netflow.rs` | Colector NetFlow v5/v9 e IPFIX |
+| `src/analyzer/decoy.rs` | Listeners señuelo TCP/UDP activos |
 | `src/analyzer/udp.rs` | Clasificación e imitación de sondas UDP |
+| `src/analyzer/log_watch.rs` | Vigilante `tail -F` con soporte para logrotate |
 | `src/sigdb/` | Compilación de reglas, feeds, paquetes, aprendizaje |
-| `src/cluster/` | Heartbeats, informes, deltas y distribución de paquetes |
-| `src/server/` | REST, SSE, UI, Telegram y API de clúster |
-| `src/store/` | Persistencia atómica de estado |
+| `src/cluster/` | Heartbeats, `wave`, `pps_history`, deltas y distribución de paquetes |
+| `src/server/` | REST, SSE, UI, Telegram (`sendPhoto`), renderizador de gráfico PNG, FastNetMon, despliegue SSH |
+| `src/store/` | Persistencia atómica de `state.json` |
 
 ## Invariantes de seguridad
 

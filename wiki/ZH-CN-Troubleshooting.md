@@ -57,14 +57,19 @@ curl http://127.0.0.1:9095/api/v1/health
 - 规则包目录是否可读
 - 是否存在可供回滚的上一版本规则包
 
+## 正常流量误报 `DDoS` 徽章
+
+- 将 `ATTACK_ANALYZER_IFACE` 设置为对外网卡（例如 `eth0` 或 `ens160`），避免统计内部 VPN 或回环数据包。
+- 将 `ATTACK_ANALYZER_UNDER_ATTACK_PPS` 提高至高于节点正常流量峰值。
+- 查看代理卡片上的波次详情：如果威胁数为 `0` 且封禁数为 `0`，则该峰值属于正常流量。
+
 ## Telegram 未送达
 
 检查以下项：
 
 - Bot 令牌与聊天 ID
-- 自定义 API 基础地址
-- 类别投递策略
-- 摘要间隔与待发送摘要状态
-- 集群中继连通性
+- `ATTACK_ANALYZER_TG_API_BASE`
+- 类别投递策略与摘要间隔
+- 集群中继连通性（对于 PNG 图表，请确保中继代理运行的是支持 `photo_b64` 的版本）
 
 切勿将真实的 Bot 令牌或私钥粘贴到 GitHub Issue 或日志摘录中。

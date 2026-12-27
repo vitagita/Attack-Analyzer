@@ -38,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | Скоринг, счётчики нарушений (`strikes`), TTL, белый список, очереди событий |
 | `src/analyzer/ipset.rs` | Сопоставление IP/CIDR и проверка пересечений |
 | `src/analyzer/firewall.rs` | Пакетное обновление nftables/iptables и сбор счётчиков |
-| `src/analyzer/sniffer.rs` | Пассивный захват пакетов в Linux |
+| `src/analyzer/sniffer.rs` | Пассивный захват `AF_PACKET` в Linux и привязка `--iface` |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch (128 KB), Space-Saving Top-K (16 слотов), `top_proto_ports`, агрегация `/24` |
+| `src/analyzer/tls_fp.rs` | Разбор TLS `ClientHello` (`SNI`, `ALPN`, `JA3`, `JA4`) |
+| `src/analyzer/l7_proto.rs` | L7-зонды (SSH, Redis, Docker API, SMB, RDP, NTP, SNMP, SSDP, Memcached, DNS `ANY`) |
+| `src/analyzer/netflow.rs` | Коллектор NetFlow v5/v9 и IPFIX |
+| `src/analyzer/decoy.rs` | Активные TCP/UDP-слушатели приманок |
 | `src/analyzer/udp.rs` | Классификация UDP-зондов и мимикрия |
+| `src/analyzer/log_watch.rs` | Наблюдатель `tail -F` с поддержкой logrotate |
 | `src/sigdb/` | Компиляция правил, фиды, пакеты, обучение |
-| `src/cluster/` | Heartbeat-запросы, отчёты, дельты и распространение пакетов |
-| `src/server/` | REST, SSE, UI, Telegram и кластерный API |
-| `src/store/` | Атомарное сохранение состояния |
+| `src/cluster/` | Heartbeat-запросы, `wave`, `pps_history`, дельты, распространение пакетов |
+| `src/server/` | REST, SSE, UI, Telegram (`sendPhoto`), генератор PNG-графиков, FastNetMon, SSH-деплой |
+| `src/store/` | Атомарное сохранение `state.json` |
 
 ## Инварианты безопасности
 

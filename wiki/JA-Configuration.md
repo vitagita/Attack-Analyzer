@@ -32,8 +32,14 @@ chmod 0600 /etc/attack-analyzer.env
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | パッシブ `AF_PACKET` キャプチャを有効化 |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | 確認されたスキャナー検出を 24 時間遮断 |
-| `ATTACK_ANALYZER_IFACE` | インターフェース名（空または `all` で全インターフェース） |
-| `ATTACK_ANALYZER_FIREWALL` | ブロックセットを nftables または iptables と同期 |
+| `ATTACK_ANALYZER_IFACE` | インターフェース名（空または `all` で全インターフェースを監視） |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | `UNDER_ATTACK` および PNG チャートアラートを発生させる PPS しきい値（デフォルト `5000`） |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | 60 秒以内に `/24` を遮断するユニーク IPv4 攻撃者数（`0` で無効） |
+| `ATTACK_ANALYZER_DECOY_TCP` | カンマ区切りのアクティブ TCP デコイポート |
+| `ATTACK_ANALYZER_DECOY_UDP` | カンマ区切りのアクティブ UDP デコイポート |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | NetFlow v5/v9 UDP リッスンアドレス（例: `0.0.0.0:2055`） |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | IPFIX UDP リッスンアドレス（例: `0.0.0.0:4739`） |
+| `ATTACK_ANALYZER_FIREWALL` | ブロックセットを `nftables` または `iptables` と同期 |
 | `ATTACK_ANALYZER_FW_TABLE` | nftables テーブル名 |
 | `ATTACK_ANALYZER_FW_CHAIN` | iptables フォールバックチェーン名 |
 | `ATTACK_ANALYZER_UDP` | 任意のスタンドアロン UDP プローブセンサーアドレス |

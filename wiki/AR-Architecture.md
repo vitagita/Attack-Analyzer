@@ -4,6 +4,8 @@
 
 **اللغات / Languages:** [English](Architecture) · [Русский](RU-Architecture) · [中文](ZH-CN-Architecture) · [Español](ES-Architecture) · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · **العربية** · [हिन्दी](HI-Architecture) · [日本語](JA-Architecture) · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 يعمل المحلل كملف تنفيذي واحد بلغة Pure Rust بثلاثة أوضاع:
 
 - **Standalone**: اكتشاف محلي، جدار حماية، تخزين دائم، واجهة مستخدم، وAPI في عملية واحدة
@@ -42,19 +44,25 @@ flowchart TD
 | `src/analyzer/engine.rs` | التقييم، المخالفات (strikes)، مدة TTL، القائمة البيضاء، مسارات الأحداث |
 | `src/analyzer/ipset.rs` | مطابقة IP/CIDR وفحوصات التداخل |
 | `src/analyzer/firewall.rs` | تحديثات nftables/iptables المجمّعة والعدادات |
-| `src/analyzer/sniffer.rs` | التقاط الحزم السلبي على Linux |
+| `src/analyzer/sniffer.rs` | الالتقاط السلبي عبر `AF_PACKET` على Linux وربط `--iface` |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch (128 KB)، Space-Saving Top-K (16 خانة)، `top_proto_ports`، وتجميع `/24` |
+| `src/analyzer/tls_fp.rs` | تحليل TLS `ClientHello` (`SNI`، `ALPN`، `JA3`، `JA4`) |
+| `src/analyzer/l7_proto.rs` | فحوصات L7 (SSH، Redis، Docker API، SMB، RDP، NTP، SNMP، SSDP، Memcached، DNS `ANY`) |
+| `src/analyzer/netflow.rs` | جامِع NetFlow v5/v9 وIPFIX |
+| `src/analyzer/decoy.rs` | مستمعات TCP/UDP الفخية النشطة |
 | `src/analyzer/udp.rs` | تصنيف فحوصات UDP والمحاكاة |
+| `src/analyzer/log_watch.rs` | مراقب `tail -F` مع دعم logrotate |
 | `src/sigdb/` | ترجمة القواعد، المصادر، الحزم، التعلم |
-| `src/cluster/` | نبضات القلب، التقارير، الفروقات، وتوزيع الحزم |
-| `src/server/` | REST وSSE والواجهة وTelegram وAPI العنقود |
-| `src/store/` | التخزين الدائم الذري للحالة |
+| `src/cluster/` | نبضات القلب، `wave`، `pps_history`، الفروقات، وتوزيع الحزم |
+| `src/server/` | REST وSSE والواجهة وTelegram (`sendPhoto`) ومولّد مخطط PNG وFastNetMon ونشر SSH |
+| `src/store/` | التخزين الدائم الذري لملف `state.json` |
 
 ## الثوابت الأمنية
 
 - نطاقات loopback وRFC1918 لا تكون أهدافاً للحظر أبداً.
 - تغطي فحوصات القائمة البيضاء نطاقات CIDR المضبوطة وعناوين IP الموثوقة وعناوين الوكلاء المسجلين.
-- لا يتم أبداً خفض الحظر الدائم أو الحظر ذي مدة TTL الأطول.
-- أحداث التدقيق والتعلم لا تُحتسب كمخالفات ولا تؤدي إلى حظر تلقائي للأهداف.
+- لا يُخفض الحظر الدائم أو الحظر ذو مدة TTL الأطول أبداً.
+- أحداث التدقيق والتعلم لا تُحتسب كمخالفات ولا تحظر الأهداف تلقائياً.
 - يجب نشر عمليات الحظر التلقائي للخادم عبر سجل فروقات حظر العنقود.
 - تُحتسب الحزم المرفوضة من عناوين IP المحظورة مسبقاً كـ `dropped_by_nft` ولا يُعاد حظرها.
 - تُقارن رموز Bearer بزمن ثابت (constant time).

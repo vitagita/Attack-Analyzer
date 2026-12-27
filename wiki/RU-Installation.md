@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+Укажите в `ATTACK_ANALYZER_IFACE` внешний сетевой интерфейс, чтобы внутренний VPN- или loopback-трафик не завышал показания PPS.
+
 ## Зеркалирование HTTPS
 
-Настройте зеркалирование в Nginx или Angie так, чтобы подозрительный трафик копировался в `POST /api/v1/inspect`. Инспекция должна оставаться fail-open и возвращать `204 No Content`, даже если анализатор недоступен. См. [документацию по протоколам](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror).
+Настройте зеркалирование в Nginx или Angie так, чтобы запросы на `:443` копировались в `POST /api/v1/inspect`. Оставляйте обработчик fail-open, чтобы он всегда возвращал `204 No Content`, даже если анализатор недоступен. См. [документацию по протоколам](../docs/protocols.md).
 
 ## systemd
 

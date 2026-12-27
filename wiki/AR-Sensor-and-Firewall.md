@@ -54,9 +54,17 @@ ATTACK_ANALYZER_IFACE=all
 
 إذا كان nftables غير متاح، يمكن للمحلل إدارة سلاسل `ATTACK_ANALYZER` لـ IPv4 وIPv6. لهذا البديل قيود توافق في إصدارات iptables الأقدم.
 
+## تتبّع ارتفاعات PPS (Smokescreen CMS)
+
+يراقب هيكل Count-Min Sketch الثابت بحجم 128 KB ومتتبّع Space-Saving Top-K المكون من 16 خانة حركة المرور مقابل `ATTACK_ANALYZER_UNDER_ATTACK_PPS` (الافتراضي `5000`). عند تجاوز العتبة، يسجّل الوكيل القيم `peak_at` و`total_wave_packets` و`heavy_hitters_seen` و`top_proto_ports` (مثل `443/udp` و`443/syn`) و`top_sources` و`smokescreen_events` و`wave_bans`.
+
+ارتفاع PPS وحده لا يحظر العناوين — يُحظر فقط المرور المطابق للتوقيعات أو لقواعد الاستدلال في الطبقة L4. اضبط `ATTACK_ANALYZER_AUTO_AGG_24` (مثلاً `5`) لحظر نطاق IPv4 `/24` تلقائياً بعد ظهور ذلك العدد من المهاجمين الفريدين خلال 60 ثانية (تُرفض النطاقات المتداخلة مع القائمة البيضاء).
+
+`AF_PACKET` و`nftables` متاحان على Linux فقط.
+
 ## مستشعرات UDP والخدمات الفخية
 
-يمكن لمستمع UDP الاختياري توفير محاكاة QUIC أو DNS أو SIP. لا يُسمح أبداً بأن يتجاوز حجم الرد حجم الفحص، ويُقيَّد كل عنوان IP برد محاكاة واحد على الأكثر كل ثانيتين.
+يمكن لمستمع UDP الاختياري توفير محاكاة QUIC أو DNS أو SIP. لا يُسمح بأن يتجاوز حجم الرد حجم الفحص أبداً، ويُقيَّد كل عنوان IP برد محاكاة واحد على الأكثر كل ثانيتين.
 
 يمكن أيضاً ضبط منافذ TCP/UDP الفخية النشطة عبر `ATTACK_ANALYZER_DECOY_TCP` و`ATTACK_ANALYZER_DECOY_UDP`.
 

@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+내부 VPN이나 루프백 트래픽이 PPS 측정값을 부풀리지 않도록 `ATTACK_ANALYZER_IFACE`를 외부 NIC로 설정하세요.
+
 ## HTTPS 미러
 
-의심스러운 트래픽이 `POST /api/v1/inspect`로 복사되도록 Nginx 또는 Angie 미러 구성을 배치하세요. 검사는 fail-open 상태를 유지해야 하며, 분석기를 사용할 수 없더라도 `204 No Content`를 반환해야 합니다. 자세한 내용은 [프로토콜 문서](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror)를 참고하세요.
+`:443` 요청이 `POST /api/v1/inspect`로 복사되도록 Nginx 또는 Angie 미러 구성을 배치하세요. 분석기가 중단되어도 항상 `204 No Content`를 반환하도록 fail-open으로 유지하세요. 자세한 내용은 [프로토콜 문서](../docs/protocols.md)를 참고하세요.
 
 ## systemd
 

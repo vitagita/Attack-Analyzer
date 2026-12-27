@@ -48,6 +48,14 @@ root 권한 또는 `CAP_NET_ADMIN`이 필요합니다.
 
 nftables를 사용할 수 없는 경우 분석기는 IPv4 및 IPv6용 `ATTACK_ANALYZER` 체인을 유지할 수 있습니다. 이 폴백은 구형 iptables 버전에서 호환성 제한이 있습니다.
 
+## PPS 급증 추적 (Smokescreen CMS)
+
+고정 크기 128 KB Count-Min Sketch와 16슬롯 Space-Saving Top-K 추적기가 `ATTACK_ANALYZER_UNDER_ATTACK_PPS`(기본값 `5000`) 기준으로 트래픽을 감시합니다. 임계값을 초과하면 에이전트는 `peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `top_proto_ports`(예: `443/udp`, `443/syn`), `top_sources`, `smokescreen_events`, `wave_bans`를 기록합니다.
+
+높은 PPS만으로는 주소를 차단하지 않으며, 시그니처나 L4 휴리스틱에 일치하는 트래픽만 차단합니다. `ATTACK_ANALYZER_AUTO_AGG_24`(예: `5`)를 설정하면 60초 안에 해당 수만큼의 고유 공격자가 유입될 때 IPv4 `/24` 대역을 자동 차단합니다(화이트리스트와 겹치는 대역은 거부됨).
+
+`AF_PACKET`과 `nftables`는 Linux 전용입니다.
+
 ## UDP 센서 및 디코이
 
 선택적 UDP 리스너는 QUIC, DNS 또는 SIP 모방(mimicry)을 제공할 수 있습니다. 응답 크기는 절대 프로브 크기를 초과할 수 없으며, 각 IP는 2초당 최대 1회의 모방 응답으로 제한됩니다.

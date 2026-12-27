@@ -52,6 +52,8 @@ flowchart LR
 - 등록된 에이전트 IP 거부
 - 기존 영구 차단을 TTL 하향 조정으로부터 보호
 
-## 에이전트 상태
+## 에이전트 상태 및 PPS 텔레메트리
 
-서버는 하트비트 최신성을 기준으로 에이전트를 온라인 또는 오프라인으로 분류하고, UI 및 API를 통해 등록 정보, 카운터, 번들 버전 및 해지 작업을 제공합니다.
+서버는 하트비트 최신성을 기준으로 에이전트를 `online` 또는 `offline`으로 분류하고 노드별 최근 60개 샘플의 `pps_history`를 유지합니다. 하트비트에는 최신 `wave` 요약(`peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `smokescreen_events`, `wave_bans`, `top_proto_ports`, `top_sources`)도 포함됩니다.
+
+UI는 에이전트 카드의 인라인 스파크라인, 통합 실시간 PPS 차트, 그리고 노드의 PNG 차트를 Telegram으로 수동 전송하는 버튼(`POST /api/v1/cluster/agents/{id}/send-chart`)을 제공합니다.

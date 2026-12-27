@@ -52,6 +52,8 @@ Before a reported ban is accepted, the server:
 - rejects registered agent IPs
 - protects existing permanent bans from TTL downgrades
 
-## Agent health
+## Agent health and PPS telemetry
 
-The server classifies agents as online or offline based on heartbeat freshness and exposes registration, counters, bundle version, and revoke operations through the UI and API.
+The server classifies agents as `online` or `offline` based on heartbeat freshness and stores a rolling 60-sample `pps_history` per node. Heartbeats also carry the latest `wave` summary (`peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `smokescreen_events`, `wave_bans`, `top_proto_ports`, `top_sources`).
+
+The UI renders inline sparklines on agent cards, a combined live PPS chart, and a manual button to send a node's PNG chart to Telegram (`POST /api/v1/cluster/agents/{id}/send-chart`).

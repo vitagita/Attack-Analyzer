@@ -32,8 +32,14 @@ chmod 0600 /etc/attack-analyzer.env
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | 패시브 `AF_PACKET` 캡처 활성화 |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | 확인된 스캐너 탐지 대상을 24시간 차단 |
-| `ATTACK_ANALYZER_IFACE` | 인터페이스 이름; 비어 있거나 `all`이면 모든 인터페이스 |
-| `ATTACK_ANALYZER_FIREWALL` | 차단 집합을 nftables 또는 iptables와 동기화 |
+| `ATTACK_ANALYZER_IFACE` | 인터페이스 이름; 비어 있거나 `all`이면 모든 인터페이스에서 수신 |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | `UNDER_ATTACK` 및 PNG 차트 알림을 발생시키는 PPS 임계값 (기본값 `5000`) |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | `/24`를 차단하기 전 60초 내 고유 IPv4 공격자 수 (`0`이면 비활성화) |
+| `ATTACK_ANALYZER_DECOY_TCP` | 쉼표로 구분된 활성 TCP 디코이 포트 |
+| `ATTACK_ANALYZER_DECOY_UDP` | 쉼표로 구분된 활성 UDP 디코이 포트 |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | NetFlow v5/v9 UDP 수신 주소 (예: `0.0.0.0:2055`) |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | IPFIX UDP 수신 주소 (예: `0.0.0.0:4739`) |
+| `ATTACK_ANALYZER_FIREWALL` | 차단 집합을 `nftables` 또는 `iptables`와 동기화 |
 | `ATTACK_ANALYZER_FW_TABLE` | nftables 테이블 이름 |
 | `ATTACK_ANALYZER_FW_CHAIN` | iptables 폴백 체인 이름 |
 | `ATTACK_ANALYZER_UDP` | 선택적 독립형 UDP 프로브 센서 주소 |

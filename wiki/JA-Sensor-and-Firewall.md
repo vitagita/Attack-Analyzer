@@ -48,6 +48,14 @@ root 権限または `CAP_NET_ADMIN` が必要です。
 
 `nftables` が利用不可の場合、アナライザーは IPv4 および IPv6 用に `ATTACK_ANALYZER` チェーンを維持できます。このフォールバックは古いバージョンの iptables で互換性上の制限があります。
 
+## PPS スパイク追跡（Smokescreen CMS）
+
+固定 128 KB の Count-Min Sketch と 16 スロットの Space-Saving Top-K トラッカーにより、`ATTACK_ANALYZER_UNDER_ATTACK_PPS`（デフォルト `5000`）に対してトラフィックを監視します。しきい値を超えると、エージェントは `peak_at`、`total_wave_packets`、`heavy_hitters_seen`、`top_proto_ports`（例: `443/udp`、`443/syn`）、`top_sources`、`smokescreen_events`、`wave_bans` を記録します。
+
+高 PPS のみではアドレスを遮断しません。シグネチャまたは L4 ヒューリスティックに一致するトラフィックのみがブロックされます。`ATTACK_ANALYZER_AUTO_AGG_24`（例: `5`）を設定すると、60 秒以内にその数の異なる攻撃元 IPv4 が検出された場合に `/24` を自動遮断します（ホワイトリストとの重複は拒否されます）。
+
+`AF_PACKET` および `nftables` は Linux 専用です。
+
 ## UDP センサーとデコイ
 
 任意の UDP リスナーは QUIC、DNS、または SIP のミミクリ応答を提供できます。応答サイズは決してプローブサイズを超えないように制限されており、各 IP は 2 秒あたり最大 1 回のミミクリ応答にスロットリングされます。

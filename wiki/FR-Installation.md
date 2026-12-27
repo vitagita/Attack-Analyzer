@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+Définissez `ATTACK_ANALYZER_IFACE` sur votre interface réseau externe afin que le trafic VPN interne ou loopback ne gonfle pas les mesures PPS.
+
 ## Miroir HTTPS
 
-Configurez le miroir Nginx ou Angie pour copier le trafic suspect vers `POST /api/v1/inspect`. L'inspection doit rester fail-open et renvoyer `204 No Content` même si l'analyseur est indisponible. Voir la [documentation des protocoles](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror).
+Configurez le miroir Nginx ou Angie pour copier les requêtes `:443` vers `POST /api/v1/inspect`. Gardez-le fail-open afin qu'il renvoie toujours `204 No Content` même lorsque l'analyseur est arrêté. Voir la [documentation des protocoles](../docs/protocols.md).
 
 ## systemd
 

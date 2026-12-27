@@ -57,9 +57,23 @@ API 使用 JSON 格式，由与 Web UI 相同的 Axum 进程提供服务。
 - `GET /api/v1/cluster/bans/delta`
 - `GET /api/v1/cluster/bundle/manifest`
 - `GET /api/v1/cluster/bundle/download`
-- `POST /api/v1/cluster/telegram/relay`
+- `POST /api/v1/cluster/telegram/relay`（接受可选的 `photo_b64` 和 `caption`）
+- `POST /api/v1/cluster/fastnetmon/relay`
 - `GET /api/v1/cluster/agents`
+- `POST /api/v1/cluster/agents/{id}/send-chart`
 - `DELETE /api/v1/cluster/agents/{id}`
+- `GET/PUT /api/v1/cluster/settings`
+- `POST /api/v1/cluster/settings/generate-token`
+- `POST /api/v1/cluster/deploy-ssh`
+
+## 传感器与 FastNetMon API
+
+- `GET /api/v1/sensor/status`
+- `POST /api/v1/integrations/fastnetmon/webhook`
+- `GET/PUT /api/v1/integrations/fastnetmon/settings`
+- `GET /api/v1/integrations/fastnetmon/status`
+- `POST /api/v1/integrations/fastnetmon/blackhole`
+- `DELETE /api/v1/integrations/fastnetmon/blackhole/{ip}`
 
 ## Nginx 镜像行为
 

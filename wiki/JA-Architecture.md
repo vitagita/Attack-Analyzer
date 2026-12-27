@@ -2,6 +2,8 @@
 
 **言語 / Languages:** [English](Architecture) · [Русский](RU-Architecture) · [中文](ZH-CN-Architecture) · [Español](ES-Architecture) · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · [हिन्दी](HI-Architecture) · **日本語** · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 アナライザーは単一の Pure Rust バイナリとして動作し、3 つのモードを備えています：
 
 - **Standalone（スタンドアロン）**：1 プロセスでローカル検出、ファイアウォール、永続化、UI、API を提供
@@ -36,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | スコアリング、ストライク、TTL、ホワイトリスト、イベントレーン |
 | `src/analyzer/ipset.rs` | IP/CIDR マッチングと重複チェック |
 | `src/analyzer/firewall.rs` | nftables/iptables のバッチ更新とカウンター収集 |
-| `src/analyzer/sniffer.rs` | Linux パッシブパケットキャプチャ |
+| `src/analyzer/sniffer.rs` | Linux パッシブ `AF_PACKET` キャプチャと `--iface` バインド |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch（128 KB）、Space-Saving Top-K（16 スロット）、`top_proto_ports`、`/24` 集約 |
+| `src/analyzer/tls_fp.rs` | TLS `ClientHello` パース（`SNI`、`ALPN`、`JA3`、`JA4`） |
+| `src/analyzer/l7_proto.rs` | L7 プローブ（SSH、Redis、Docker API、SMB、RDP、NTP、SNMP、SSDP、Memcached、DNS `ANY`） |
+| `src/analyzer/netflow.rs` | NetFlow v5/v9 および IPFIX コレクター |
+| `src/analyzer/decoy.rs` | アクティブ TCP/UDP デコイリスナー |
 | `src/analyzer/udp.rs` | UDP プローブ分類とミミクリ応答 |
+| `src/analyzer/log_watch.rs` | logrotate 対応 `tail -F` ウォッチャー |
 | `src/sigdb/` | ルールコンパイル、フィード、バンドル、学習機能 |
-| `src/cluster/` | ハートビート、レポート、差分ジャーナル、バンドル配布 |
-| `src/server/` | REST、SSE、UI、Telegram、クラスター API |
-| `src/store/` | アトミックな状態永続化 |
+| `src/cluster/` | ハートビート、`wave`、`pps_history`、差分、バンドル配布 |
+| `src/server/` | REST、SSE、UI、Telegram（`sendPhoto`）、PNG チャートレンダラー、FastNetMon、SSH デプロイ |
+| `src/store/` | アトミックな `state.json` 永続化 |
 
 ## セキュリティ不変条件
 

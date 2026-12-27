@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+Set `ATTACK_ANALYZER_IFACE` to your external NIC so internal VPN or loopback traffic does not inflate PPS readings.
+
 ## HTTPS mirror
 
-Place the Nginx or Angie mirror configuration so suspicious traffic is copied to `POST /api/v1/inspect`. Inspection must remain fail-open and return `204 No Content` even if the analyzer is unavailable. See [protocol documentation](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror).
+Place the Nginx or Angie mirror configuration so `:443` requests are copied to `POST /api/v1/inspect`. Keep it fail-open so it always returns `204 No Content` even when the analyzer is down. See [protocol documentation](../docs/protocols.md).
 
 ## systemd
 

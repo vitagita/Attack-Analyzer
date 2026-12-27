@@ -57,7 +57,7 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 
 <div dir="rtl">
 
-لا تقم بتفعيل `nftables` على الخادم المركزي إلا إذا كان يعمل عمداً كجدار حماية طرفي. تستخدم خوادم الإنتاج عادةً `--firewall=false`.
+لا تفعّل `nftables` على الخادم المركزي إلا إذا كان يعمل عمداً كجدار حماية طرفي. تستخدم خوادم الإنتاج عادةً `--firewall=false`.
 
 ## الوكيل الطرفي
 
@@ -72,18 +72,23 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
 <div dir="rtl">
 
+اضبط `ATTACK_ANALYZER_IFACE` على واجهة الشبكة الخارجية حتى لا تضخّم حركة VPN الداخلية أو loopback قراءات PPS.
+
 ## مرآة HTTPS
 
-ضع إعداد مرآة Nginx أو Angie بحيث يتم نسخ حركة المرور المشبوهة إلى `POST /api/v1/inspect`. يجب أن يظل الفحص بنمط fail-open وأن يعيد `204 No Content` حتى لو كان المحلل غير متاح. راجع [توثيق البروتوكولات](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror).
+ضع إعداد مرآة Nginx أو Angie بحيث تُنسخ طلبات `:443` إلى `POST /api/v1/inspect`. أبقِها بنمط fail-open بحيث تعيد دائماً `204 No Content` حتى عند توقف المحلل. راجع [توثيق البروتوكولات](../docs/protocols.md).
 
 ## systemd
 
-توجد وحدات المثال في [`deploy/systemd`](../deploy/systemd/). يجب أن تقوم خدمة التحديث والمؤقت بتحديث المصادر ونشر الحزم وفق الجدول الزمني المحدد بتوقيت UTC.
+توجد وحدات المثال في [`deploy/systemd`](../deploy/systemd/). يجب أن تشغّل خدمة التحديث والمؤقت تحديث المصادر ونشر الحزم وفق الجدول الزمني المحدد بتوقيت UTC.
 
 </div>

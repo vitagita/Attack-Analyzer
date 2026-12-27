@@ -32,8 +32,14 @@ Ne validez pas le fichier rempli dans Git.
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | Activer la capture passive `AF_PACKET` |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | Bannir les détections confirmées de scanners pendant 24 heures |
-| `ATTACK_ANALYZER_IFACE` | Nom de l'interface ; vide ou `all` signifie toutes les interfaces |
-| `ATTACK_ANALYZER_FIREWALL` | Synchroniser les ensembles bloqués avec nftables ou iptables |
+| `ATTACK_ANALYZER_IFACE` | Nom de l'interface ; vide ou `all` écoute sur toutes les interfaces |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | Seuil PPS déclenchant `UNDER_ATTACK` et les alertes graphiques PNG (par défaut `5000`) |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | Nombre d'attaquants IPv4 distincts en 60 s avant le bannissement du `/24` (`0` désactive) |
+| `ATTACK_ANALYZER_DECOY_TCP` | Ports leurres TCP actifs séparés par des virgules |
+| `ATTACK_ANALYZER_DECOY_UDP` | Ports leurres UDP actifs séparés par des virgules |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | Adresse d'écoute UDP NetFlow v5/v9 (p. ex. `0.0.0.0:2055`) |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | Adresse d'écoute UDP IPFIX (p. ex. `0.0.0.0:4739`) |
+| `ATTACK_ANALYZER_FIREWALL` | Synchroniser les ensembles bloqués avec `nftables` ou `iptables` |
 | `ATTACK_ANALYZER_FW_TABLE` | Nom de la table nftables |
 | `ATTACK_ANALYZER_FW_CHAIN` | Nom de la chaîne de secours iptables |
 | `ATTACK_ANALYZER_UDP` | Adresse optionnelle du capteur autonome de sondes UDP |

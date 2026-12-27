@@ -52,6 +52,8 @@ flowchart LR
 - 拒绝已注册的代理 IP
 - 保护现有永久封禁免遭 TTL 降级
 
-## 代理健康状态
+## 代理健康状态与 PPS 遥测
 
-服务器根据心跳新鲜度将代理分类为在线或离线，并通过 Web UI 与 API 暴露注册信息、计数器、规则包版本及吊销操作。
+服务器根据心跳新鲜度将代理分类为 `online` 或 `offline`，并为每个节点保存最近 60 个采样点的滚动 `pps_history`。心跳同时携带最新的 `wave` 摘要（`peak_at`、`total_wave_packets`、`heavy_hitters_seen`、`smokescreen_events`、`wave_bans`、`top_proto_ports`、`top_sources`）。
+
+UI 在代理卡片上展示内联迷你折线图、合并的实时 PPS 图表，以及将节点 PNG 图表手动发送到 Telegram 的按钮（`POST /api/v1/cluster/agents/{id}/send-chart`）。

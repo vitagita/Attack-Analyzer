@@ -2,6 +2,8 @@
 
 **语言 / Languages:** [English](Architecture) · [Русский](RU-Architecture) · **中文** · [Español](ES-Architecture) · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · [हिन्दी](HI-Architecture) · [日本語](JA-Architecture) · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 分析器以单个纯 Rust 二进制文件运行，支持三种模式：
 
 - **Standalone（独立模式）**：在单个进程中提供本地检测、防火墙、持久化、Web UI 与 API
@@ -36,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | 评分、累计违例次数、TTL、白名单、事件通道 |
 | `src/analyzer/ipset.rs` | IP/CIDR 匹配与重叠检查 |
 | `src/analyzer/firewall.rs` | 批量更新 nftables/iptables 与计数器收集 |
-| `src/analyzer/sniffer.rs` | Linux 被动抓包 |
+| `src/analyzer/sniffer.rs` | Linux 被动 `AF_PACKET` 抓包与 `--iface` 绑定 |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch（128 KB）、Space-Saving Top-K（16 槽位）、`top_proto_ports`、`/24` 聚合 |
+| `src/analyzer/tls_fp.rs` | TLS `ClientHello` 解析（`SNI`、`ALPN`、`JA3`、`JA4`） |
+| `src/analyzer/l7_proto.rs` | L7 探测（SSH、Redis、Docker API、SMB、RDP、NTP、SNMP、SSDP、Memcached、DNS `ANY`） |
+| `src/analyzer/netflow.rs` | NetFlow v5/v9 与 IPFIX 采集器 |
+| `src/analyzer/decoy.rs` | 主动 TCP/UDP 诱饵监听器 |
 | `src/analyzer/udp.rs` | UDP 探测分类与拟态应答 |
+| `src/analyzer/log_watch.rs` | 支持 logrotate 的 `tail -F` 日志监视器 |
 | `src/sigdb/` | 规则编译、威胁源、规则包与学习功能 |
-| `src/cluster/` | 心跳、上报、增量日志与规则包分发 |
-| `src/server/` | REST、SSE、Web UI、Telegram 与集群 API |
-| `src/store/` | 原子状态持久化 |
+| `src/cluster/` | 心跳、`wave`、`pps_history`、增量日志与规则包分发 |
+| `src/server/` | REST、SSE、UI、Telegram（`sendPhoto`）、PNG 图表渲染器、FastNetMon、SSH 部署 |
+| `src/store/` | 原子 `state.json` 持久化 |
 
 ## 安全不变量
 

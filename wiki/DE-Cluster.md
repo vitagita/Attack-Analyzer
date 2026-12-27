@@ -52,6 +52,8 @@ Bevor eine gemeldete Sperre akzeptiert wird, prüft der Server:
 - Ablehnung registrierter Agenten-IPs
 - Schutz bestehender dauerhafter Sperren vor TTL-Herabstufungen
 
-## Zustand der Agenten
+## Zustand der Agenten und PPS-Telemetrie
 
-Der Server stuft Agenten anhand der Aktualität des Heartbeats als online oder offline ein und stellt Registrierung, Zähler, Bundle-Version sowie Widerrufsvorgänge über UI und API bereit.
+Der Server stuft Agenten anhand der Aktualität des Heartbeats als `online` oder `offline` ein und speichert eine rollierende `pps_history` mit 60 Messpunkten pro Knoten. Heartbeats übertragen außerdem die aktuelle `wave`-Zusammenfassung (`peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `smokescreen_events`, `wave_bans`, `top_proto_ports`, `top_sources`).
+
+Die UI zeigt Inline-Sparklines auf den Agent-Karten, ein kombiniertes Live-PPS-Diagramm sowie eine Schaltfläche zum manuellen Versand des PNG-Diagramms an Telegram (`POST /api/v1/cluster/agents/{id}/send-chart`).

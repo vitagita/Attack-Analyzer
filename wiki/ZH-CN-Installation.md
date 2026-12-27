@@ -56,13 +56,18 @@ ATTACK_ANALYZER_AGENT_TOKEN="<AGENT_TOKEN>" \
 ATTACK_ANALYZER_HTTP=0.0.0.0:9095 \
 ATTACK_ANALYZER_SNIFF=true \
 ATTACK_ANALYZER_SNIFF_AUTOBAN=true \
+ATTACK_ANALYZER_IFACE=eth0 \
+ATTACK_ANALYZER_UNDER_ATTACK_PPS=15000 \
+ATTACK_ANALYZER_AUTO_AGG_24=5 \
 ATTACK_ANALYZER_FIREWALL=true \
 ./attack-analyzer
 ```
 
+请将 `ATTACK_ANALYZER_IFACE` 设置为对外网卡名称，以免内部 VPN 或回环流量虚增 PPS 读数。
+
 ## HTTPS 镜像
 
-配置 Nginx 或 Angie 镜像，使可疑流量复制到 `POST /api/v1/inspect`。检测必须保持故障开放（fail-open），即使分析器不可用也应返回 `204 No Content`。详见[协议文档](../docs/protocols.md#4-протокол-nginx--angie-https-443-mirror)。
+配置 Nginx 或 Angie 镜像，使 `:443` 请求被复制到 `POST /api/v1/inspect`。镜像需保持故障开放（fail-open），即使分析器不可用也始终返回 `204 No Content`。详见[协议文档](../docs/protocols.md)。
 
 ## systemd
 

@@ -2,7 +2,7 @@
 
 **Sprachen / Languages:** [English](Home) · [Русский](RU-Home) · [中文](ZH-CN-Home) · [Español](ES-Home) · [Français](FR-Home) · **Deutsch** · [Português](PT-BR-Home) · [العربية](AR-Home) · [हिन्दी](HI-Home) · [日本語](JA-Home) · [한국어](KO-Home)
 
-OBWG Attack Analyzer ist ein autonomer, hochperformanter Netzwerkangriffsanalysator, geschrieben in Pure Rust. Er benötigt keine Python-Laufzeitumgebung und kann als eigenständiger Knoten (`standalone`), zentraler Server (`server`) oder Edge-Agent (`agent`) betrieben werden.
+OBWG Attack Analyzer ist ein Rust-Dienst zur Erkennung von Netzwerk-Scannern, gängigen Web-Exploits und Brute-Force-Versuchen mit anschließender Sperrung über `nftables` (mit `iptables`-Fallback). Er wird zu einem einzelnen Binary ohne Python-Abhängigkeit kompiliert und läuft eigenständig (`standalone`), als zentraler Server (`server`) oder als Edge-Agent (`agent`).
 
 | Cover | Architektur |
 | :---: | :---: |
@@ -12,28 +12,25 @@ OBWG Attack Analyzer ist ein autonomer, hochperformanter Netzwerkangriffsanalysa
 
 ## Dokumentationsübersicht
 
-- [Installation](DE-Installation) — Binärinstallation und Dienst-Einrichtung
-- [Konfiguration](DE-Configuration) — CLI-Flags, Umgebungsvariablen, Secrets und Zustandsdateien
-- [Architektur](DE-Architecture) — Verarbeitungsablauf und Systeminvarianten
-- [Cluster](DE-Cluster) — Server-/Agent-Betrieb und Sperrsynchronisation
+- [Installation](DE-Installation) — Binärinstallation und Betriebsmodi
+- [Konfiguration](DE-Configuration) — CLI-Flags, Umgebungsvariablen, Secrets und `state.json`
+- [Architektur](DE-Architecture) — Paketfluss, Module und Invarianten
+- [Cluster](DE-Cluster) — Server-/Agent-Synchronisation, Wave-Telemetrie und PPS-Diagramme
 - [REST- und SSE-API](DE-REST-and-SSE-API) — Endpunkte und Authentifizierung
-- [Signaturdatenbank](DE-Signature-Database) — Feeds, Bundles, Canary-Rollout und Signaturtests
-- [Sensor und Firewall](DE-Sensor-and-Firewall) — AF_PACKET, nftables, Zähler und Köderdienste (Decoys)
+- [Signaturdatenbank](DE-Signature-Database) — Feeds, signierte Bundles, Overrides und Tests
+- [Sensor und Firewall](DE-Sensor-and-Firewall) — `AF_PACKET`, `nftables`, PPS-Spitzen und Decoys
 - [Lernen und Logs](DE-Learning-and-Logs) — Feedback zu Fehlalarmen und Log-Kalibrierung
-- [Telegram](DE-Telegram) — direkte Benachrichtigungen, Relay, Richtlinien und Digest-Zustellung
-- [FastNetMon](DE-FastNetMon) — Carrier-Grade-Webhook-Integration
-- [Fehlerbehebung](DE-Troubleshooting) — Diagnose und Wiederherstellung
-- [Entwicklung](DE-Development) — Build, Tests, Benchmarks und Beitrags-Workflow
+- [Telegram](DE-Telegram) — Bot API, Relay, Digests und PNG-PPS-Diagrammwarnungen
+- [FastNetMon](DE-FastNetMon) — 100–400-Gbit/s-Webhook-Integration
+- [Fehlerbehebung](DE-Troubleshooting) — häufige Prüfungen und Korrekturen
+- [Entwicklung](DE-Development) — Build-, Test- und Benchmark-Befehle
 
-## Quelldokumentation
+## Einsatzbereich und Grenzen
 
-- [Architektur](../docs/architecture.md)
-- [Tech-Stack](../docs/tech-stack.md)
-- [Protokolle und API](../docs/protocols.md)
-- [Nginx/Angie/Apache HTTPS-Hinweise](../docs/agent-https-protection-notes.md)
-- [Kompatibilität mit älteren Betriebssystemen](../docs/legacy-os-compatibility-plan.md)
-- [FastNetMon-Leitfaden](../docs/fastnetmon-integration.md)
+- Er stoppt volumetrische Leitungssättigung nicht allein; kombinieren Sie ihn mit FastNetMon (BGP RTBH/FlowSpec) oder Scrubbing beim Provider.
+- Hohe PPS allein führen nicht zu Sperren — blockiert wird nur Datenverkehr, der Signaturen oder L4-Heuristiken trifft.
+- `AF_PACKET` und `nftables` stehen nur unter Linux zur Verfügung.
 
 ## Sicherheitshinweise
 
-Committen Sie niemals `.env`, `/etc/attack-analyzer*.env`, `state.json`, Telegram-Zugangsdaten oder private Bundle-Signierschlüssel. Halten Sie den Admin- und den Cluster-Bearer-Token getrennt. Die integrierten Loopback- und RFC1918-Bereiche stehen immer auf der Whitelist; fügen Sie Operator- und Monitoring-Netze explizit über `ATTACK_ANALYZER_WHITELIST` hinzu.
+Committen Sie niemals `.env`, `/etc/attack-analyzer*.env`, `state.json`, Telegram-Tokens oder private Bundle-Signierschlüssel. Halten Sie den Admin- und den Agent-Bearer-Token getrennt. Loopback- und RFC1918-Bereiche stehen immer auf der Whitelist; fügen Sie öffentliche Operator-Netze explizit über `ATTACK_ANALYZER_WHITELIST` hinzu.

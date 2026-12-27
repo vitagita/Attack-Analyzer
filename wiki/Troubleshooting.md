@@ -57,14 +57,19 @@ Check:
 - The bundle directory is readable
 - The previous bundle exists for rollback
 
+## False `DDoS` badge on normal traffic
+
+- Set `ATTACK_ANALYZER_IFACE` to the external NIC (for example `eth0` or `ens160`) so internal VPN or loopback packets are not counted.
+- Raise `ATTACK_ANALYZER_UNDER_ATTACK_PPS` above the node's normal peak traffic.
+- Check the wave breakdown on the agent card: if it reports `0` threats and `0` bans, the spike was clean traffic.
+
 ## Telegram is not delivered
 
 Check:
 
 - Bot token and chat ID
-- custom API base
-- category policy
-- digest interval and pending digest state
-- cluster relay reachability
+- `ATTACK_ANALYZER_TG_API_BASE`
+- category policy and digest interval
+- cluster relay reachability (for PNG charts, make sure relay agents run a build that supports `photo_b64`)
 
 Never paste a live bot token or private key into a GitHub issue or log excerpt.

@@ -57,9 +57,23 @@ API는 JSON을 사용하며 웹 UI와 동일한 Axum 프로세스에서 제공�
 - `GET /api/v1/cluster/bans/delta`
 - `GET /api/v1/cluster/bundle/manifest`
 - `GET /api/v1/cluster/bundle/download`
-- `POST /api/v1/cluster/telegram/relay`
+- `POST /api/v1/cluster/telegram/relay` (선택적 `photo_b64` 및 `caption` 허용)
+- `POST /api/v1/cluster/fastnetmon/relay`
 - `GET /api/v1/cluster/agents`
+- `POST /api/v1/cluster/agents/{id}/send-chart`
 - `DELETE /api/v1/cluster/agents/{id}`
+- `GET/PUT /api/v1/cluster/settings`
+- `POST /api/v1/cluster/settings/generate-token`
+- `POST /api/v1/cluster/deploy-ssh`
+
+## 센서 및 FastNetMon API
+
+- `GET /api/v1/sensor/status`
+- `POST /api/v1/integrations/fastnetmon/webhook`
+- `GET/PUT /api/v1/integrations/fastnetmon/settings`
+- `GET /api/v1/integrations/fastnetmon/status`
+- `POST /api/v1/integrations/fastnetmon/blackhole`
+- `DELETE /api/v1/integrations/fastnetmon/blackhole/{ip}`
 
 ## Nginx 미러 동작
 

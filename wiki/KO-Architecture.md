@@ -2,6 +2,8 @@
 
 **언어 / Languages:** [English](Architecture) · [Русский](RU-Architecture) · [中文](ZH-CN-Architecture) · [Español](ES-Architecture) · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · [हिन्दी](HI-Architecture) · [日本語](JA-Architecture) · **한국어**
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 분석기는 세 가지 모드를 가진 단일 Pure Rust 바이너리로 실행됩니다:
 
 - **독립형(`standalone`)**: 단일 프로세스에서 로컬 탐지, 방화벽, 영구 저장, UI 및 API 제공
@@ -36,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | 점수 계산, 스트라이크, TTL, 화이트리스트, 이벤트 레인 |
 | `src/analyzer/ipset.rs` | IP/CIDR 매칭 및 중첩 검사 |
 | `src/analyzer/firewall.rs` | nftables/iptables 배치 업데이트 및 카운터 |
-| `src/analyzer/sniffer.rs` | 패시브 Linux 패킷 캡처 |
+| `src/analyzer/sniffer.rs` | 패시브 Linux `AF_PACKET` 캡처 및 `--iface` 바인딩 |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch (128 KB), Space-Saving Top-K (16슬롯), `top_proto_ports`, `/24` 집계 |
+| `src/analyzer/tls_fp.rs` | TLS `ClientHello` 파싱 (`SNI`, `ALPN`, `JA3`, `JA4`) |
+| `src/analyzer/l7_proto.rs` | L7 프로브 (SSH, Redis, Docker API, SMB, RDP, NTP, SNMP, SSDP, Memcached, DNS `ANY`) |
+| `src/analyzer/netflow.rs` | NetFlow v5/v9 및 IPFIX 수집기 |
+| `src/analyzer/decoy.rs` | 활성 TCP/UDP 디코이 리스너 |
 | `src/analyzer/udp.rs` | UDP 프로브 분류 및 모방(mimicry) |
+| `src/analyzer/log_watch.rs` | logrotate 지원 `tail -F` 감시기 |
 | `src/sigdb/` | 규칙 컴파일, 피드, 번들, 학습 |
-| `src/cluster/` | 하트비트, 보고서, 델타 및 번들 배포 |
-| `src/server/` | REST, SSE, UI, Telegram 및 클러스터 API |
-| `src/store/` | 원자적 상태 영구 저장 |
+| `src/cluster/` | 하트비트, `wave`, `pps_history`, 델타 및 번들 배포 |
+| `src/server/` | REST, SSE, UI, Telegram (`sendPhoto`), PNG 차트 렌더러, FastNetMon, SSH 배포 |
+| `src/store/` | 원자적 `state.json` 영구 저장 |
 
 ## 보안 불변식
 

@@ -6,6 +6,8 @@ Telegram 投递支持直接 Bot API 调用、集群中继、按类别配置策�
 
 ## 直接配置
 
+![Telegram DDoS PPS Chart](../docs/images/telegram-pps-chart.png)
+
 设置以下变量：
 
 - `ATTACK_ANALYZER_TG_TOKEN`
@@ -29,9 +31,16 @@ Telegram 投递支持直接 Bot API 调用、集群中继、按类别配置策�
 
 代理可通过 `POST /api/v1/cluster/telegram/relay` 将 Telegram 请求中继至中心服务器或其他可达节点。这样无需每个边缘节点都具备直连 Telegram 或访问外网的能力。
 
+## PPS 图表告警
+
+当节点超过 `ATTACK_ANALYZER_UNDER_ATTACK_PPS` 时，中心服务器会在内存中渲染一张 640×260 的索引色 PNG 图表（无外部 crate 依赖），并通过 `sendPhoto` 连同摘要说明（当前/峰值 PPS、数据包数、事件数、封禁数、Top `port/proto`、Top IP）一起发送。每个节点有 300 秒冷却时间，防止告警刷屏。
+
+如果服务器无法直连 Telegram，PNG 会进行 Base64 编码，并通过在线的境外代理经由 `POST /api/v1/cluster/telegram/relay`（`photo_b64`、`caption`）中继发送。
+
 ## 手动操作
 
 - 测试投递：`POST /api/v1/telegram/test`
+- 发送节点当前 PPS 图表：`POST /api/v1/cluster/agents/{id}/send-chart`
 - 立即刷新摘要：`POST /api/v1/telegram/digest/flush`
 
-Web UI 会展示当前策略与待发送的摘要桶。
+Web UI 会在每个代理卡片上展示当前策略、待发送的摘要桶以及图表发送按钮。

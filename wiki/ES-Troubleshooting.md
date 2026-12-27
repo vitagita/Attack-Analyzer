@@ -57,14 +57,19 @@ Comprueba:
 - El directorio del paquete es legible
 - Existe el paquete anterior para revertir
 
+## Etiqueta `DDoS` falsa en tráfico normal
+
+- Configura `ATTACK_ANALYZER_IFACE` con la interfaz externa (por ejemplo `eth0` o `ens160`) para no contar paquetes internos de VPN o loopback.
+- Eleva `ATTACK_ANALYZER_UNDER_ATTACK_PPS` por encima del tráfico pico normal del nodo.
+- Revisa el desglose de la oleada en la tarjeta del agente: si indica `0` amenazas y `0` bloqueos, el pico fue tráfico limpio.
+
 ## Telegram no se entrega
 
 Comprueba:
 
 - Token del bot e ID del chat
-- URL base personalizada de la API
-- política por categoría
-- intervalo de resumen y estado de resúmenes pendientes
-- accesibilidad de la retransmisión del clúster
+- `ATTACK_ANALYZER_TG_API_BASE`
+- política por categoría e intervalo de resumen
+- accesibilidad de la retransmisión del clúster (para gráficos PNG, asegúrate de que los agentes de retransmisión ejecuten una compilación que admita `photo_b64`)
 
 Nunca pegues un token de bot activo ni una clave privada en un issue de GitHub o un fragmento de registro.

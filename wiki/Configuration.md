@@ -32,8 +32,14 @@ Do not commit the populated file.
 |---|---|
 | `ATTACK_ANALYZER_SNIFF` | Enable passive `AF_PACKET` capture |
 | `ATTACK_ANALYZER_SNIFF_AUTOBAN` | Ban confirmed scanner detections for 24 hours |
-| `ATTACK_ANALYZER_IFACE` | Interface name; empty or `all` means all interfaces |
-| `ATTACK_ANALYZER_FIREWALL` | Synchronize blocksets with nftables or iptables |
+| `ATTACK_ANALYZER_IFACE` | Interface name; empty or `all` listens on all interfaces |
+| `ATTACK_ANALYZER_UNDER_ATTACK_PPS` | PPS threshold that triggers `UNDER_ATTACK` and PNG chart alerts (default `5000`) |
+| `ATTACK_ANALYZER_AUTO_AGG_24` | Unique IPv4 attackers in 60s before banning the `/24` (`0` disables) |
+| `ATTACK_ANALYZER_DECOY_TCP` | Comma-separated active TCP decoy ports |
+| `ATTACK_ANALYZER_DECOY_UDP` | Comma-separated active UDP decoy ports |
+| `ATTACK_ANALYZER_NETFLOW_ADDR` | NetFlow v5/v9 UDP listen address (e.g. `0.0.0.0:2055`) |
+| `ATTACK_ANALYZER_IPFIX_ADDR` | IPFIX UDP listen address (e.g. `0.0.0.0:4739`) |
+| `ATTACK_ANALYZER_FIREWALL` | Sync block sets with `nftables` or `iptables` |
 | `ATTACK_ANALYZER_FW_TABLE` | nftables table name |
 | `ATTACK_ANALYZER_FW_CHAIN` | iptables fallback chain name |
 | `ATTACK_ANALYZER_UDP` | Optional standalone UDP probe sensor address |

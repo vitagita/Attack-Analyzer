@@ -2,6 +2,8 @@
 
 **भाषाएँ / Languages:** [English](Architecture) · [Русский](RU-Architecture) · [中文](ZH-CN-Architecture) · [Español](ES-Architecture) · [Français](FR-Architecture) · [Deutsch](DE-Architecture) · [Português](PT-BR-Architecture) · [العربية](AR-Architecture) · **हिन्दी** · [日本語](JA-Architecture) · [한국어](KO-Architecture)
 
+![OBWG Attack Analyzer Architecture](../docs/images/architecture-overview.jpg)
+
 एनालाइज़र तीन मोड के साथ एकल Pure Rust बाइनरी के रूप में चलता है:
 
 - **Standalone**: एक ही प्रोसेस में लोकल डिटेक्शन, फ़ायरवॉल, परसिस्टेंस, UI और API
@@ -36,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | स्कोरिंग, स्ट्राइक्स, TTL, वाइटलिस्ट, इवेंट लेन्स |
 | `src/analyzer/ipset.rs` | IP/CIDR मिलान और ओवरलैप जाँच |
 | `src/analyzer/firewall.rs` | बैच nftables/iptables अपडेट और काउंटर |
-| `src/analyzer/sniffer.rs` | पैसिव Linux पैकेट कैप्चर |
+| `src/analyzer/sniffer.rs` | पैसिव Linux `AF_PACKET` कैप्चर और `--iface` बाइंडिंग |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch (128 KB), Space-Saving Top-K (16 स्लॉट), `top_proto_ports`, `/24` एग्रीगेशन |
+| `src/analyzer/tls_fp.rs` | TLS `ClientHello` पार्सिंग (`SNI`, `ALPN`, `JA3`, `JA4`) |
+| `src/analyzer/l7_proto.rs` | L7 प्रोब्स (SSH, Redis, Docker API, SMB, RDP, NTP, SNMP, SSDP, Memcached, DNS `ANY`) |
+| `src/analyzer/netflow.rs` | NetFlow v5/v9 और IPFIX कलेक्टर |
+| `src/analyzer/decoy.rs` | सक्रिय TCP/UDP डिकॉय लिसनर्स |
 | `src/analyzer/udp.rs` | UDP प्रोब वर्गीकरण और मिमिक्री |
+| `src/analyzer/log_watch.rs` | logrotate समर्थन के साथ `tail -F` वॉचर |
 | `src/sigdb/` | नियम संकलन, फ़ीड, बंडल, लर्निंग |
-| `src/cluster/` | हार्टबीट, रिपोर्ट, डेल्टा और बंडल वितरण |
-| `src/server/` | REST, SSE, UI, Telegram और क्लस्टर API |
-| `src/store/` | एटॉमिक स्टेट परसिस्टेंस |
+| `src/cluster/` | हार्टबीट, `wave`, `pps_history`, डेल्टा और बंडल वितरण |
+| `src/server/` | REST, SSE, UI, Telegram (`sendPhoto`), PNG चार्ट रेंडरर, FastNetMon, SSH डिप्लॉय |
+| `src/store/` | एटॉमिक `state.json` परसिस्टेंस |
 
 ## सुरक्षा इनवेरिएंट्स
 

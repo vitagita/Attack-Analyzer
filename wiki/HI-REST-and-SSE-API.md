@@ -57,9 +57,23 @@
 - `GET /api/v1/cluster/bans/delta`
 - `GET /api/v1/cluster/bundle/manifest`
 - `GET /api/v1/cluster/bundle/download`
-- `POST /api/v1/cluster/telegram/relay`
+- `POST /api/v1/cluster/telegram/relay` (वैकल्पिक `photo_b64` और `caption` स्वीकार करता है)
+- `POST /api/v1/cluster/fastnetmon/relay`
 - `GET /api/v1/cluster/agents`
+- `POST /api/v1/cluster/agents/{id}/send-chart`
 - `DELETE /api/v1/cluster/agents/{id}`
+- `GET/PUT /api/v1/cluster/settings`
+- `POST /api/v1/cluster/settings/generate-token`
+- `POST /api/v1/cluster/deploy-ssh`
+
+## सेंसर और FastNetMon API
+
+- `GET /api/v1/sensor/status`
+- `POST /api/v1/integrations/fastnetmon/webhook`
+- `GET/PUT /api/v1/integrations/fastnetmon/settings`
+- `GET /api/v1/integrations/fastnetmon/status`
+- `POST /api/v1/integrations/fastnetmon/blackhole`
+- `DELETE /api/v1/integrations/fastnetmon/blackhole/{ip}`
 
 ## Nginx मिरर व्यवहार
 

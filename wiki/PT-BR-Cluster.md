@@ -52,6 +52,8 @@ Antes de um bloqueio relatado ser aceito, o servidor:
 - rejeita IPs de agentes registrados
 - protege bloqueios permanentes existentes contra rebaixamentos de TTL
 
-## Saúde dos agentes
+## Saúde dos agentes e telemetria de PPS
 
-O servidor classifica agentes como online ou offline com base na atualidade do heartbeat e expõe registro, contadores, versão do pacote e operações de revogação pela UI e pela API.
+O servidor classifica os agentes como `online` ou `offline` com base na atualidade do heartbeat e armazena um histórico móvel `pps_history` de 60 amostras por nó. Os heartbeats também carregam o resumo `wave` mais recente (`peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `smokescreen_events`, `wave_bans`, `top_proto_ports`, `top_sources`).
+
+A UI renderiza gráficos sparkline em linha nos cartões de agentes, um gráfico de PPS combinado em tempo real e um botão manual para enviar o gráfico PNG de um nó para o Telegram (`POST /api/v1/cluster/agents/{id}/send-chart`).

@@ -48,6 +48,14 @@ The blocked sets do not use `auto-merge` to avoid interval overlap errors. Befor
 
 If nftables is unavailable, the analyzer can maintain `ATTACK_ANALYZER` chains for IPv4 and IPv6. The fallback has compatibility limitations on older iptables versions.
 
+## PPS spike tracking (Smokescreen CMS)
+
+A fixed 128 KB Count-Min Sketch and a 16-slot Space-Saving Top-K tracker monitor traffic against `ATTACK_ANALYZER_UNDER_ATTACK_PPS` (default `5000`). When exceeded, the agent records `peak_at`, `total_wave_packets`, `heavy_hitters_seen`, `top_proto_ports` (e.g. `443/udp`, `443/syn`), `top_sources`, `smokescreen_events`, and `wave_bans`.
+
+High PPS alone does not ban addresses — only traffic matching signatures or L4 heuristics is blocked. Set `ATTACK_ANALYZER_AUTO_AGG_24` (e.g. `5`) to automatically ban an IPv4 `/24` after that many distinct attackers hit within 60 seconds (whitelisted overlaps are rejected).
+
+`AF_PACKET` and `nftables` are Linux-only.
+
 ## UDP sensors and decoys
 
 The optional UDP listener can provide QUIC, DNS, or SIP mimicry. Reply size is never allowed to exceed the probe size, and each IP is throttled to at most one mimic response every two seconds.

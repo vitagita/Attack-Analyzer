@@ -52,6 +52,8 @@ flowchart LR
 - 登録済みエージェント IP の拒否
 - 既存の永久遮断に対する TTL ダウングレードからの保護
 
-## エージェント健全性
+## エージェント健全性と PPS テレメトリ
 
-サーバーはハートビートの鮮度に基づいてエージェントをオンラインまたはオフラインと分類し、UI と API を通じて登録情報、カウンター、バンドルバージョン、失効操作を提供します。
+サーバーはハートビートの鮮度に基づいてエージェントを `online` または `offline` と分類し、ノードごとに直近 60 サンプルのローリング `pps_history` を保持します。ハートビートには最新の `wave` サマリー（`peak_at`、`total_wave_packets`、`heavy_hitters_seen`、`smokescreen_events`、`wave_bans`、`top_proto_ports`、`top_sources`）も含まれます。
+
+UI ではエージェントカード上のインラインスパークライン、統合ライブ PPS チャート、およびノードの PNG チャートを Telegram に手動送信するボタン（`POST /api/v1/cluster/agents/{id}/send-chart`）を提供します。

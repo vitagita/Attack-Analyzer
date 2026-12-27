@@ -38,12 +38,18 @@ flowchart TD
 | `src/analyzer/engine.rs` | Scoring, strikes, TTL, whitelist, event lanes |
 | `src/analyzer/ipset.rs` | IP/CIDR matching and overlap checks |
 | `src/analyzer/firewall.rs` | Batch nftables/iptables updates and counters |
-| `src/analyzer/sniffer.rs` | Passive Linux packet capture |
+| `src/analyzer/sniffer.rs` | Passive Linux `AF_PACKET` capture and `--iface` binding |
+| `src/analyzer/smokescreen.rs` | Count-Min Sketch (128 KB), Space-Saving Top-K (16 slots), `top_proto_ports`, `/24` agg |
+| `src/analyzer/tls_fp.rs` | TLS `ClientHello` parsing (`SNI`, `ALPN`, `JA3`, `JA4`) |
+| `src/analyzer/l7_proto.rs` | L7 probes (SSH, Redis, Docker API, SMB, RDP, NTP, SNMP, SSDP, Memcached, DNS `ANY`) |
+| `src/analyzer/netflow.rs` | NetFlow v5/v9 and IPFIX collector |
+| `src/analyzer/decoy.rs` | Active TCP/UDP decoy listeners |
 | `src/analyzer/udp.rs` | UDP probe classification and mimicry |
+| `src/analyzer/log_watch.rs` | `tail -F` watcher with logrotate support |
 | `src/sigdb/` | Rule compilation, feeds, bundles, learning |
-| `src/cluster/` | Heartbeats, reports, deltas, and bundle distribution |
-| `src/server/` | REST, SSE, UI, Telegram, and cluster API |
-| `src/store/` | Atomic state persistence |
+| `src/cluster/` | Heartbeats, `wave`, `pps_history`, deltas, bundle distribution |
+| `src/server/` | REST, SSE, UI, Telegram (`sendPhoto`), chart PNG renderer, FastNetMon, SSH deploy |
+| `src/store/` | Atomic `state.json` persistence |
 
 ## Security invariants
 

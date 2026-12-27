@@ -57,14 +57,19 @@ Vérifiez :
 - Que le répertoire du paquet est lisible
 - Que le paquet précédent existe pour le retour arrière
 
+## Faux badge `DDoS` sur du trafic normal
+
+- Définissez `ATTACK_ANALYZER_IFACE` sur l'interface réseau externe (par exemple `eth0` ou `ens160`) afin que les paquets VPN internes ou loopback ne soient pas comptés.
+- Relevez `ATTACK_ANALYZER_UNDER_ATTACK_PPS` au-dessus du pic de trafic normal du nœud.
+- Vérifiez le détail de la vague sur la carte de l'agent : s'il affiche `0` menace et `0` bannissement, le pic provenait de trafic légitime.
+
 ## Telegram n'est pas livré
 
 Vérifiez :
 
 - Le jeton du bot et l'ID du chat
-- La base API personnalisée
-- La politique de catégorie
-- L'intervalle de résumé et l'état des résumés en attente
-- La joignabilité du relais de cluster
+- `ATTACK_ANALYZER_TG_API_BASE`
+- La politique de catégorie et l'intervalle de résumé
+- La joignabilité du relais de cluster (pour les graphiques PNG, vérifiez que les agents relais exécutent une version prenant en charge `photo_b64`)
 
 Ne collez jamais un jeton de bot actif ou une clé privée dans un ticket GitHub ou un extrait de journal.
