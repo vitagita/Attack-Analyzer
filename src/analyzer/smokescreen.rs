@@ -232,16 +232,18 @@ impl SmokescreenDetector {
         let elapsed = now.duration_since(self.window_start);
         if elapsed >= Duration::from_secs(1) {
             self.current_pps = self.window_packets;
+            let ts = Utc::now();
+            if self.current_pps > self.peak_pps {
+                self.peak_pps = self.current_pps;
+                self.peak_at = Some(ts);
+            }
             if self.current_pps >= self.threshold_pps {
-                let ts = Utc::now();
                 if !self.under_attack {
                     self.attack_started_at = Some(ts);
                     self.total_wave_packets = 0;
                     self.heavy_hitters_seen = 0;
                     self.smokescreen_events = 0;
                     self.wave_bans = 0;
-                    self.peak_pps = 0;
-                    self.peak_at = Some(ts);
                     self.port_counts.clear();
                     self.proto_port_counts.clear();
                     self.top_sources = [None; TOP_K_SOURCES];
@@ -249,10 +251,6 @@ impl SmokescreenDetector {
                 self.under_attack = true;
                 self.attack_last_seen = Some(ts);
                 self.cooldown_until = Some(now + Duration::from_secs(15));
-                if self.current_pps > self.peak_pps {
-                    self.peak_pps = self.current_pps;
-                    self.peak_at = Some(ts);
-                }
             } else if self.under_attack
                 && self.cooldown_until.map(|u| now >= u).unwrap_or(true)
             {
@@ -278,8 +276,10 @@ impl SmokescreenDetector {
             self.proto_port_counts.clear();
             self.top_sources = [None; TOP_K_SOURCES];
             self.current_pps = self.window_packets;
-            self.peak_pps = self.window_packets;
-            self.peak_at = Some(ts);
+            if self.window_packets > self.peak_pps {
+                self.peak_pps = self.window_packets;
+                self.peak_at = Some(ts);
+            }
         }
 
         let est = self.cms.increment(src_ip);
@@ -357,7 +357,7 @@ impl SmokescreenDetector {
             last_seen: self.attack_last_seen,
             peak_at: self.peak_at,
             current_pps: self.current_pps.max(self.window_packets),
-            peak_pps: self.peak_pps,
+            peak_pps: self.peak_pps.max(self.current_pps),
             total_wave_packets: self.total_wave_packets,
             heavy_hitters_seen: self.heavy_hitters_seen,
             smokescreen_events: self.smokescreen_events,

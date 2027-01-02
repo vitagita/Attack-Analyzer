@@ -298,7 +298,7 @@ impl ClusterState {
                 events_reported: 0,
                 under_attack: req.under_attack,
                 current_pps: req.current_pps,
-                peak_pps: req.peak_pps,
+                peak_pps: req.peak_pps.max(req.current_pps),
                 wave: req.wave.clone(),
                 pps_history: Vec::with_capacity(MAX_PPS_HISTORY),
                 revoked: false,
@@ -320,7 +320,7 @@ impl ClusterState {
         rec.local_blocked_drops = req.local_blocked_drops;
         rec.under_attack = req.under_attack;
         rec.current_pps = req.current_pps;
-        rec.peak_pps = req.peak_pps;
+        rec.peak_pps = rec.peak_pps.max(req.peak_pps).max(req.current_pps);
         if req.wave.is_some() {
             rec.wave = req.wave.clone();
         }

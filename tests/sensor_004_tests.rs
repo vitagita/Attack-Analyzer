@@ -246,6 +246,20 @@ fn test_smokescreen_cms_under_attack_and_subnet_agg() {
     assert!(!fs.top_ports.is_empty());
     assert!(!fs.top_proto_ports.is_empty());
     assert!(!fs.top_sources.is_empty());
+
+    // Below-threshold normal traffic must still update and retain peak_pps across windows
+    let mut sd_calm = SmokescreenDetector::new(1000, 0);
+    let t0 = Instant::now();
+    for i in 0..12u8 {
+        sd_calm.observe_packet(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10 + i)), 443, t0);
+    }
+    let t1 = t0 + std::time::Duration::from_secs(2);
+    sd_calm.observe_packet(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1)), 443, t1);
+    assert!(!sd_calm.is_under_attack());
+    assert_eq!(sd_calm.summary().peak_pps, 12);
+    let t2 = t1 + std::time::Duration::from_secs(2);
+    sd_calm.observe_packet(IpAddr::V4(Ipv4Addr::new(192, 0, 2, 2)), 443, t2);
+    assert_eq!(sd_calm.summary().peak_pps, 12);
 }
 
 #[test]
